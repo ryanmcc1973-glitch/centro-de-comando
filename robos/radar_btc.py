@@ -1892,6 +1892,22 @@ def sniper_id(market, signal):
     return f"{market.base}:{signal.direction}:{signal.details['breakout_ms']}"
 
 
+def quality_lines(trades, since):
+    """Resultado por qualidade, incluindo os alertas barrados pelos filtros (simulados sem enviar)."""
+    groups = {"⭐⭐⭐ confluência": [], "⭐⭐ filtros ok": [], "🚫 barrados (não enviados)": []}
+    names = {3: "⭐⭐⭐ confluência", 2: "⭐⭐ filtros ok", 0: "🚫 barrados (não enviados)"}
+    for t in trades:
+        if t["created_ms"] < since or "stars" not in t:
+            continue
+        r = realized_r(t)
+        if r is not None:
+            groups[names[t["stars"]]].append(r)
+    lines = ["<b>Por qualidade</b> (os barrados mostram se os filtros estão ajudando)"]
+    for label, rs in groups.items():
+        lines.append(_line(label, rs) if rs else f"{label}: nenhuma encerrada")
+    return "\n".join(lines)
+
+
 class Bot:
     def __init__(self, cfg):
         self.cfg = cfg
@@ -1934,8 +1950,43 @@ class Bot:
             self.htf_cache[key] = (now - now % size, rows)
         return self.htf_cache[key][1]
 
-    def open_trade(self, base, robot):
-        return next((t for t in self.state.open_trades() if t["base"] == base and t.get("robot") == robot), None)
+    def open_trade(self, base, robot, direction=None, silent=False):
+        return next((t for t in self.state.open_trades()
+                     if t["base"] == base and t.get("robot") == robot and bool(t.get("silent")) == silent
+                     and (direction is None or t["direction"] == direction)), None)
+
+    # ------------------------------------------------------------ filtros cruzados
+    def htf_trend(self, htf):
+        rows = htf.get(self.cfg.st_htf) or []
+        return supertrend(rows)[0][-1] if len(rows) >= 30 else 0
+
+    def side_of_200_ok(self, c30, direction):
+        """Compra só acima da SMA 200 do 30m (venda só abaixo); sem 200 velas, não bloqueia."""
+        closes = [c[C] for c in c30]
+        s200 = sma(closes, 200)[-1]
+        if s200 is None:
+            return True
+        return closes[-1] > s200 if direction == "LONG" else closes[-1] < s200
+
+    def st_volume_ok(self, c30, sig):
+        """Regra de volume do Sniper no pullback do ST200: nenhuma vela da volta com volume na linha azul ou
+        acima, e a maior delas abaixo de metade da maior vela da explosão."""
+        short = sig.direction == "SHORT"
+        cs = mirror(c30) if short else c30
+        top = -sig.details["top"] if short else sig.details["top"]
+        k = len(cs) - 1
+        idx = [i for i in range(max(0, k - self.st.pull_window - 6), k) if cs[i][H] == top]
+        if not idx:
+            return True
+        i = idx[-1]
+        pull = list(range(i + 1, k))
+        if not pull:
+            return True
+        vma = sma([c[V] for c in cs], 20)
+        if any(vma[j] is None or cs[j][V] >= vma[j] for j in pull):
+            return False
+        peak = max(c[V] for c in cs[max(0, i - self.st.pull_window):i + 1])
+        return max(cs[j][V] for j in pull) < self.sn.pull_peak_max * peak
 
     # ------------------------------------------------------------ varredura
     def scan(self, register=True):
@@ -1954,77 +2005,123 @@ class Bot:
                 if t["base"] == base and t.get("robot") == "ST200":
                     events = exit_on_flip(t, c30, lost_200(c30, t["direction"], self.st),
                                           above_200(c30, t["direction"]))
-                    for event, level, ts in events:
-                        self.notifier.send(self.notifier.st_event_message(t, event, level, ts + HALF_HOUR_MS))
-                        self._record(t)
+                    if not t.get("silent"):
+                        for event, level, ts in events:
+                            self.notifier.send(self.notifier.st_event_message(t, event, level, ts + HALF_HOUR_MS))
 
             htf = {tf: self.htf(market, tf, now) for tf in ("2h", "4h", "1d")}
+            trend = self.htf_trend(htf)
+            st_raw = st_analyze(c30, self.st)
+            st_dirs = {s.direction for s in st_raw}
 
-            # ---- Sniper
+            # ---- Sniper, conferido pelo ST200 (lado da SMA 200 e SuperTrend do 4h)
             sn = build_signal(c30[-120:], htf, self.sn) if len(htf["2h"]) >= 30 else None
             if sn:
                 add_liquidity_score(sn, 1e9)
                 if sn.score < self.cfg.min_score or (register and sniper_id(market, sn) in alerted):
                     sn = None
+            if sn:
+                want = 1 if sn.direction == "LONG" else -1
+                reasons = []
+                if not (self.side_of_200_ok(c30, sn.direction) or sn.direction in st_dirs):
+                    reasons.append("contra a SMA 200 do 30m")
+                if trend == -want:
+                    reasons.append(f"SuperTrend do {self.cfg.st_htf} contra")
+                confluence = sn.direction in st_dirs or bool(self.open_trade(base, "ST200", sn.direction))
+                stars = 0 if reasons else (3 if confluence else 2)
+                self.send_sniper(market, sn, stars, reasons, created, key, register)
 
-            # ---- ST200
-            st_signals = []
-            for sig in st_analyze(c30, self.st):
+            # ---- ST200, melhorado pelo Sniper (alvo e volume) e conferido pelo 4h
+            for sig in st_raw:
                 tag = f"{base}:{sig.direction}:{sig.stage}:{sig.episode}"
                 if register and (tag in alerted or self.cooling(base, sig, now)):
                     continue
-                if sig.has_plan and self.cfg.st_htf_filter:
-                    want = 1 if sig.direction == "LONG" else -1
-                    rows = htf.get(self.cfg.st_htf) or []
-                    trend = supertrend(rows)[0][-1] if len(rows) >= 30 else 0
-                    if trend == -want:
-                        log.info("%s ST200 %s %s ignorado: SuperTrend do %s contra", base, sig.direction, sig.stage,
-                                 self.cfg.st_htf)
-                        continue
-                    sig.details["htf"] = (self.cfg.st_htf, trend)
-                st_signals.append((sig, tag))
-
-            st_side = {s.direction for s, _ in st_signals}
-
-            # ---- envia o Sniper
-            if sn:
-                if register and self.open_trade(base, "SNIPER"):
-                    log.info("%s Sniper ignorado: já há ordem/posição do Sniper aberta", base)
-                else:
-                    extra = self.extra_lines(base, sn.direction, "ST200",
-                                             confluence=sn.direction in st_side)
-                    valid_until = created + self.cfg.entry_valid_hours * 3_600_000
-                    text = self.notifier.signal_message(market, sn, valid_until) + extra
-                    log.info("SNIPER %s %s %.8g score=%d", base, sn.direction, sn.entry, sn.score)
-                    if self.notifier.send(text) and register:
-                        trade = new_trade(market, sn, key, created, created, valid_until, self.cfg.risk_usdt)
-                        trade.update(robot="SNIPER", order_type=f"{trade['order_type']} (Sniper)",
-                                     cancel_level=sn.details["end"], arm_level=sn.details["end"],
-                                     fill_tolerance=self.cfg.fill_tolerance_pct / 100)
-                        self.state.add(trade)
-                        self.state.data["setups"] = (self.state.data["setups"] + [sniper_id(market, sn)])[-500:]
-
-            # ---- envia o ST200
-            for sig, tag in st_signals:
-                if sig.has_plan:
-                    if register and self.open_trade(base, "ST200"):
-                        log.info("%s ST200 ignorado: já há operação do ST200 aberta", base)
-                        continue
-                    extra = self.extra_lines(base, sig.direction, "SNIPER",
-                                             confluence=bool(sn and sn.direction == sig.direction))
-                    text = self.notifier.st_plan_message(market, "30m", sig) + extra
-                else:
-                    text = self.notifier.info_message(market, "30m", sig)
-                log.info("ST200 %s %s %s", base, sig.direction, sig.stage)
-                if self.notifier.send(text) and register:
-                    if sig.has_plan:
-                        trade = st_new_trade(market, "30m", sig, key, created, self.cfg.risk_usdt,
-                                             self.cfg.st_track_hours)
-                        trade.update(robot="ST200", order_type=f"{trade['order_type']} (ST200)")
-                        self.state.add(trade)
-                    self.state.data["alerted"] = (self.state.data["alerted"] + [tag])[-500:]
-                    self.state.data["last_alert"][f"{base}:{sig.direction}:{sig.stage}"] = now
+                if not sig.has_plan:
+                    log.info("ST200 %s %s %s", base, sig.direction, sig.stage)
+                    if self.notifier.send(self.notifier.info_message(market, "30m", sig)) and register:
+                        self.state.data["alerted"] = (self.state.data["alerted"] + [tag])[-500:]
+                        self.state.data["last_alert"][f"{base}:{sig.direction}:{sig.stage}"] = now
+                    continue
+                want = 1 if sig.direction == "LONG" else -1
+                reasons = []
+                if self.cfg.st_htf_filter and trend == -want:
+                    reasons.append(f"SuperTrend do {self.cfg.st_htf} contra")
+                sig.details["htf"] = (self.cfg.st_htf, trend)
+                if not self.st_volume_ok(c30, sig):
+                    reasons.append("volume forte no pullback")
+                picked = pick_target(htf, sig.direction, sig.entry, sig.risk, sig.details["floor"], sig.details["top"],
+                                     self.cfg.min_rr)
+                if picked:
+                    sig.tps = [picked[0]]
+                    sig.details["target_label"] = f"{picked[1]} (alvo do Sniper)"
+                confluence = bool((sn and sn.direction == sig.direction) or self.open_trade(base, "SNIPER", sig.direction))
+                stars = 0 if reasons else (3 if confluence else 2)
+                self.send_st200(market, sig, stars, reasons, tag, created, key, register)
         self.state.save()
+
+    def quality_line(self, stars, robot):
+        if stars == 3:
+            return "⭐⭐⭐ <b>Qualidade máxima:</b> Sniper e ST200 concordam"
+        return ("⭐⭐ <b>Qualidade:</b> " + ("acima/abaixo da SMA 200 certa e SuperTrend do 4h a favor"
+                                            if robot == "SNIPER" else
+                                            "SuperTrend do 4h a favor, volume secando no pullback"))
+
+    def with_quality(self, text, stars, robot):
+        first, rest = text.split("\n", 1)
+        return f"{first}\n{self.quality_line(stars, robot)}\n{rest}"
+
+    def send_sniper(self, market, sn, stars, reasons, created, key, register):
+        base = market.base
+        valid_until = created + self.cfg.entry_valid_hours * 3_600_000
+        if not stars:
+            log.info("%s Sniper %s barrado (%s): simulado sem enviar", base, sn.direction, "; ".join(reasons))
+            if register and not self.open_trade(base, "SNIPER", silent=True):
+                self._register_sniper(market, sn, created, valid_until, key, silent=True, stars=0, reasons=reasons)
+            return
+        if register and self.open_trade(base, "SNIPER"):
+            log.info("%s Sniper ignorado: já há ordem/posição do Sniper aberta", base)
+            return
+        text = self.with_quality(self.notifier.signal_message(market, sn, valid_until), stars, "SNIPER")
+        text += self.extra_lines(base, sn.direction, "ST200")
+        log.info("SNIPER %s %s %.8g score=%d estrelas=%d", base, sn.direction, sn.entry, sn.score, stars)
+        if self.notifier.send(text) and register:
+            self._register_sniper(market, sn, created, valid_until, key, silent=False, stars=stars, reasons=[])
+
+    def _register_sniper(self, market, sn, created, valid_until, key, silent, stars, reasons):
+        trade = new_trade(market, sn, key, created, created, valid_until, self.cfg.risk_usdt)
+        trade.update(robot="SNIPER", order_type=f"{trade['order_type']} (Sniper)", silent=silent, stars=stars,
+                     reasons=reasons, cancel_level=sn.details["end"], arm_level=sn.details["end"],
+                     fill_tolerance=self.cfg.fill_tolerance_pct / 100)
+        if silent:
+            trade["id"] += ":barrado"
+        self.state.add(trade)
+        self.state.data["setups"] = (self.state.data["setups"] + [sniper_id(market, sn)])[-500:]
+
+    def send_st200(self, market, sig, stars, reasons, tag, created, key, register):
+        base = market.base
+        if not stars:
+            log.info("%s ST200 %s barrado (%s): simulado sem enviar", base, sig.direction, "; ".join(reasons))
+            if register and not self.open_trade(base, "ST200", silent=True):
+                self._register_st200(market, sig, created, key, silent=True, stars=0, reasons=reasons)
+                self.state.data["alerted"] = (self.state.data["alerted"] + [tag])[-500:]
+            return
+        if register and self.open_trade(base, "ST200"):
+            log.info("%s ST200 ignorado: já há operação do ST200 aberta", base)
+            return
+        text = self.with_quality(self.notifier.st_plan_message(market, "30m", sig), stars, "ST200")
+        text += self.extra_lines(base, sig.direction, "SNIPER")
+        log.info("ST200 %s %s %s estrelas=%d", base, sig.direction, sig.stage, stars)
+        if self.notifier.send(text) and register:
+            self._register_st200(market, sig, created, key, silent=False, stars=stars, reasons=[])
+            self.state.data["alerted"] = (self.state.data["alerted"] + [tag])[-500:]
+
+    def _register_st200(self, market, sig, created, key, silent, stars, reasons):
+        trade = st_new_trade(market, "30m", sig, key, created, self.cfg.risk_usdt, self.cfg.st_track_hours)
+        trade.update(robot="ST200", order_type=f"{trade['order_type']} (ST200)", silent=silent, stars=stars,
+                     reasons=reasons)
+        if silent:
+            trade["id"] += ":barrado"
+        self.state.add(trade)
 
     def cooling(self, base, sig, now):
         """Compressão e "encostou": um aviso por moeda e sentido a cada 60 velas (30 horas)."""
@@ -2033,21 +2130,17 @@ class Bot:
         last = self.state.data["last_alert"].get(f"{base}:{sig.direction}:{sig.stage}", 0)
         return now - last < self.st.window * HALF_HOUR_MS
 
-    def extra_lines(self, base, direction, other, confluence):
-        lines = []
-        if confluence:
-            lines.append(f"⭐ <b>Confluência:</b> o {'ST200' if other == 'ST200' else 'Sniper'} também aponta "
-                         f"{'compra' if direction == 'LONG' else 'venda'} em {base} agora.")
+    def extra_lines(self, base, direction, other):
         t = self.open_trade(base, other)
-        if t:
-            lado = "no mesmo lado" if t["direction"] == direction else "no lado OPOSTO"
-            lines.append(f"⚠️ Já há operação do {'ST200' if other == 'ST200' else 'Sniper'} aberta em {base} "
-                         f"({t['direction']}, {lado}). Somadas, as duas dobram o risco na moeda.")
-        return ("\n\n" + "\n".join(lines)) if lines else ""
+        if not t:
+            return ""
+        lado = "no mesmo lado" if t["direction"] == direction else "no lado OPOSTO"
+        return (f"\n\n⚠️ Já há operação do {'ST200' if other == 'ST200' else 'Sniper'} aberta em {base} "
+                f"({t['direction']}, {lado}). Somadas, as duas dobram o risco na moeda.")
 
     # ------------------------------------------------------------ acompanhamento
     def _record(self, trade):
-        if trade.get("robot") != "SNIPER" or trade["status"] != "ENCERRADO":
+        if trade.get("robot") != "SNIPER" or trade["status"] != "ENCERRADO" or trade.get("silent"):
             return
         r = realized_r(trade)
         if r is not None:
@@ -2066,6 +2159,8 @@ class Bot:
                         c30 = closed_only(ex.candles(t["symbol"], 60, "30m"), now, HALF_HOUR_MS)
                         events += exit_on_contrary(t, c30)
                     for event, level, ts in events:
+                        if t.get("silent"):
+                            continue
                         self.notifier.send(self.notifier.event_message(t, event, level, ts))
                         if event == "SAIDA":
                             self.state.data["shadows"] = (self.state.data["shadows"]
@@ -2075,7 +2170,8 @@ class Bot:
                 else:
                     rows = closed_only(ex.candles(t["symbol"], 100, "5m"), now, FIVE_MIN_MS)
                     for event, level, ts in st_advance(t, rows):
-                        self.notifier.send(self.notifier.st_event_message(t, event, level, ts))
+                        if not t.get("silent"):
+                            self.notifier.send(self.notifier.st_event_message(t, event, level, ts))
             except Exception as exc:
                 log.warning("%s %s: acompanhamento falhou (%s)", t["exchange"], t["symbol"], exc)
         for sh in self.state.data["shadows"]:
@@ -2105,9 +2201,14 @@ class Bot:
         if now % DAY_MS >= 15 * 60_000:
             key = day_key(now - DAY_MS)
             if key not in self.state.data["summaries"]:
-                trades = self.state.session_trades(key)
-                if trades:
-                    self.notifier.send(self.notifier.radar_summary(key, trades, self.blocks()))
+                day = self.state.session_trades(key)
+                trades = [t for t in day if not t.get("silent")]
+                if day:
+                    text = self.notifier.radar_summary(key, trades, self.blocks())
+                    barrados = len(day) - len(trades)
+                    if barrados:
+                        text += f"\n\n🚫 Barrados pelos filtros (simulados, não enviados): {barrados}"
+                    self.notifier.send(text)
                 self.state.data["summaries"].append(key)
                 self.state.save()
         self.weekly_report()
@@ -2119,10 +2220,12 @@ class Bot:
         due = moment.weekday() == self.cfg.report_weekday and moment.hour >= self.cfg.report_hour_utc
         if not force and (not due or key in self.state.data["reports"]):
             return
-        trades = list(self.state.trades.values())
+        everything = list(self.state.trades.values())
+        trades = [t for t in everything if not t.get("silent")]
         since = now - 7 * DAY_MS
         week_shadows = [sh for sh in self.state.data["shadows"] if sh["created_ms"] >= since]
         self.notifier.send(weekly_report(trades, now, "RADAR BTC", self.cfg.risk_usdt) + "\n\n"
+                           + quality_lines(everything, since) + "\n\n"
                            + self.notifier.exit_lines(week_shadows) + "\n\n" + self.notifier.block_lines(self.blocks()))
         if not force:
             self.state.data["reports"].append(key)
@@ -2133,7 +2236,7 @@ class Bot:
         self.notifier.send(
             "📡 <b>RADAR BTC online</b> — especialista em " + " e ".join(c.coins) + " no 30m\n"
             "🎯 Sniper (SMA 21 + zona de ouro) • 📈 ST200 (SuperTrend × SMA 200, entrada no pullback) — "
-            "alertas independentes; ⭐ confluência quando os dois concordam\n"
+            "cada alerta conferido pela outra lógica: ⭐⭐⭐ confluência • ⭐⭐ filtros ok • barrados são só simulados\n"
             f"Risco {c.risk_usdt:g} USDT por operação • alvo mín. {c.min_rr:g}R"
         )
         if c.scan_now_on_start:

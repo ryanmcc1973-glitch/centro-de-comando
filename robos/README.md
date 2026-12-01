@@ -9,7 +9,7 @@ Arquivo único por robô, sem os tokens do Telegram (preencha `TELEGRAM_TOKEN`/`
 | `robo_st200.py` | SuperTrend 200 (15m a 6h, entradas no pullback com filtro do tempo maior, stop mín. 1 ATR) | Wispbyte | `state_st200.json` |
 | `iniciar.py` | Liga Ásia, Sniper e ST200 que estiverem na pasta e religa quem cair | Wispbyte | — |
 | `robo_sniper.py` | Sniper — setup Bruno Aguiar (SMA 21 + zona de ouro, 30m) | servidor do Sniper | `state_sniper_bruno.json` |
-| `radar_btc.py` | **Radar BTC** (BTC e SOL no 30m: setups do Sniper e do ST200, alertas independentes, ⭐ confluência) — instalar como `app.py` | SillyDev | `state_radar_btc.json` |
+| `radar_btc.py` | **Radar BTC** (BTC e SOL no 30m: setups do Sniper e do ST200, cada um conferido pelo outro; ⭐⭐⭐/⭐⭐; barrados só simulados) — instalar como `app.py` | SillyDev | `state_radar_btc.json` |
 | `arquivo/radar_lista_app.py` | Radar Lista antigo (substituído pelo Radar BTC em 01/12) | — | — |
 
 Risco atual: 5 USDT por operação em todos. Histórico de decisões: `docs/anotacoes.md`.

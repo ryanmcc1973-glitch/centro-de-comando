@@ -108,10 +108,10 @@ class ScanTests(unittest.TestCase):
             bot.scan()
         sniper = [m for m in sent if "🎯 Sniper" in m]
         self.assertEqual(len(sniper), 1)
-        for part in ("RADAR BTC", "#BTCUSDT", "BUY LIMIT", "topo do 2h", "−5.00 USDT"):
+        for part in ("RADAR BTC", "#BTCUSDT", "BUY LIMIT", "topo do 2h", "−5.00 USDT", "⭐⭐ <b>Qualidade:</b>"):
             self.assertIn(part, sniper[0])
         trade = next(iter(bot.state.trades.values()))
-        self.assertEqual((trade["robot"], trade["order_type"]), ("SNIPER", "BUY LIMIT (Sniper)"))
+        self.assertEqual((trade["robot"], trade["order_type"], trade["stars"]), ("SNIPER", "BUY LIMIT (Sniper)", 2))
         self.assertAlmostEqual(trade["fill_tolerance"], 0.0015)
 
     def test_st200_pullback_entry_for_sol(self):
@@ -122,7 +122,7 @@ class ScanTests(unittest.TestCase):
             bot.scan()
         st = [m for m in sent if "📈 ST200" in m]
         self.assertEqual(len(st), 1)
-        for part in ("#SOLUSDT", "BUY a mercado", "SuperTrend do 4h: compra ✅"):
+        for part in ("#SOLUSDT", "BUY a mercado", "SuperTrend do 4h: compra ✅", "⭐⭐", "volume secando"):
             self.assertIn(part, st[0])
         trade = next(t for t in bot.state.trades.values() if t["robot"] == "ST200")
         self.assertEqual(trade["order_type"], "BUY PULLBACK (ST200)")
@@ -135,6 +135,9 @@ class ScanTests(unittest.TestCase):
             bot, sent = make_bot(tmp, data)
             bot.scan()
         self.assertFalse(any("📈 ST200" in m and "a mercado" in m for m in sent))
+        silent = [t for t in bot.state.trades.values() if t.get("silent")]
+        self.assertEqual(len(silent), 1)                          # barrado: simulado sem enviar
+        self.assertIn("SuperTrend do 4h contra", silent[0]["reasons"])
 
     def test_st200_stage_messages(self):
         c30 = base_series(3)
@@ -146,14 +149,35 @@ class ScanTests(unittest.TestCase):
 
 
 class ExtraTests(unittest.TestCase):
-    def test_confluence_and_open_trade_warning(self):
+    def test_open_trade_warning_and_quality_line(self):
         with tempfile.TemporaryDirectory() as tmp:
             bot, _ = make_bot(tmp, {})
             bot.state.add({"id": "x", "base": "BTC", "robot": "ST200", "status": "ATIVO", "direction": "SHORT",
                            "created_ms": 0, "session": "d"})
-            text = bot.extra_lines("BTC", "LONG", "ST200", confluence=True)
-        self.assertIn("⭐ <b>Confluência:</b> o ST200 também aponta compra em BTC", text)
-        self.assertIn("lado OPOSTO", text)
+            text = bot.extra_lines("BTC", "LONG", "ST200")
+            self.assertIn("lado OPOSTO", text)
+            self.assertIn("Sniper e ST200 concordam", bot.quality_line(3, "SNIPER"))
+
+    def test_sniper_blocked_by_4h_is_simulated_silently(self):
+        c30 = setup_series()
+        down = [(c[0], 400 - c[1], 400 - c[3], 400 - c[2], 400 - c[4], c[5]) for c in UP_4H]
+        data = {("BTC", "30m"): c30, ("BTC", "2h"): trend_2h(top=110.0), ("BTC", "4h"): down}
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(rb, "now_ms", return_value=c30[-1][0] + HALF + 20_000):
+            bot, sent = make_bot(tmp, data)
+            bot.scan()
+        self.assertFalse(any("🎯 Sniper" in m for m in sent))
+        trade = next(iter(bot.state.trades.values()))
+        self.assertTrue(trade["silent"])
+        self.assertEqual(trade["stars"], 0)
+
+    def test_quality_lines(self):
+        base = {"direction": "LONG", "entry": 100.0, "stop": 98.0, "tps": [104.0], "status": "ENCERRADO",
+                "filled_ms": 1, "tp_hits": 1, "created_ms": 10, "result": "TP1", "exit_price": 104.0}
+        trades = [dict(base, stars=3), dict(base, stars=0, tp_hits=0, result="STOP", exit_price=98.0)]
+        text = rb.quality_lines(trades, 0)
+        self.assertIn("⭐⭐⭐ confluência: 1 • acerto 100% • +2.0R", text)
+        self.assertIn("🚫 barrados (não enviados): 1 • acerto 0% • -1.0R", text)
+        self.assertIn("⭐⭐ filtros ok: nenhuma encerrada", text)
 
 
 class TrackTests(unittest.TestCase):

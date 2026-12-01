@@ -278,6 +278,10 @@ Ideias e observações juntadas durante a semana. Nada aqui foi implementado ain
   com a SuperTrend do 4h a favor). ⭐ Confluência quando os dois apontam o mesmo lado; aviso quando o outro já tem
   operação aberta na moeda. Relatório separa "(Sniper)" × "(ST200)"; 70/70 conta só o Sniper.
 - Sniper e ST200 completos continuam rodando como estão.
+- Mesmo dia: cada alerta conferido pela outra lógica. Sniper: compra só acima da SMA 200 do 30m (ou com o ST200 de
+  compra ativo) e SuperTrend do 4h a favor. ST200: 4h a favor + regra de volume do Sniper no pullback + alvo do
+  Sniper (topo do 2h/4h ou extensão que pague 1,5R). ⭐⭐⭐ confluência • ⭐⭐ filtros ok • barrados são simulados sem
+  enviar; o relatório compara os três grupos para decidir com números se os filtros ajudam.
 
 ## Meta combinada
 Semana positiva em R, escolhendo as ordens por critério (não no olho). Objetivo do usuário: ao menos duas operações
