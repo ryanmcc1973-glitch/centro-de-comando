@@ -1,0 +1,277 @@
+# Anotações para revisar com os relatórios de domingo
+
+Ideias e observações juntadas durante a semana. Nada aqui foi implementado ainda (salvo onde indicado).
+
+## Relatórios semanais 01/11 a 08/11 (simulação dos robôs)
+| Robô | Encerradas | Acerto | Resultado |
+|---|---|---|---|
+| Radar Lista | 258 | 37% | +2,0R (+8,57 USDT) |
+| Ásia | 25 | 44% | −1,2R (−15,08 USDT) |
+| Profile | 31 | 42% | −3,1R (+5,61 USDT; risco mudou 1→3→5) |
+| Sniper | 17 | 29% | −6,3R (−29,41 USDT; mistura 3 versões) |
+- Radar por tipo: AGULHA 53, 49%, +14,9R (melhor sinal da semana); RESPIRO 78, 29%, −1,6R; SWEEP 127, 36%,
+  −11,2R (o resumo de um dia tinha sugerido o contrário). Filtros novos de RESPIRO/SWEEP só entraram em 07/11.
+- Ásia e Profile: SELL LIMIT ganhou, BUY LIMIT perdeu (semana de queda do BTC) → filtro do BTC.
+- Ásia: "fechando tudo às 05:00" +3,2R (52%) contra −1,2R segurando — 2ª semana seguida a favor de fechar.
+- Score inconsistente: no Ásia 90+ foi o melhor (+3,6R); no Sniper e no Profile, não.
+- Ásia executou 27 de 70 (39%).
+- Total simulado ≈ −8,6R → recomendação de voltar o risco para 3 USDT até os ajustes provarem.
+- Proposta: (1) Ásia encerra tudo no fim da sessão; (2) filtro do BTC no Ásia e no Profile; (3) Sniper pausado ou
+  1 USDT sem ordens STOP; (4) risco 3 USDT; (5) Radar como está, AGULHA em destaque.
+- Decisão (08/11): (1) e (2) **implementados**; (3) Sniper vai ganhar setup novo (o usuário vai definir);
+  (4) risco continua 5 USDT (reduzido para 3 USDT em 10/11 após 6 stops; de volta a 5 USDT em 11/11 por decisão do usuário); (5) Radar como está.
+
+## Relatório semanal 08/11 a 15/11 — Sniper (setup Bruno, 1ª semana; versões mudaram em 11/11 e 13/11)
+- 67 sinais, 22 executados (33%), 22 encerrados: acerto 45%, **+8,6R (+42,94 USDT)**, média +0,39R.
+- BUY LIMIT 8: 75%, +12,9R • SELL LIMIT 14: 29%, −4,3R (semana de BTC em queda e mercado com medo: os shorts
+  em pullback foram espremidos nos repiques).
+- Score: 80–89 o melhor (67%, +7,4R); 90+ pior (33%, −0,8R) → de novo o score não ordena o acerto.
+- Fórmula 70/70: bloco 1 em 22/70, acerto 45%.
+- A observar: se os SELL continuarem negativos, exigir para vendas o 2h/4h também em SHORT (sem venda contra).
+
+## Relatórios 08/11 a 15/11 — Ásia, Radar e Profile
+- Ásia: 46 sinais, 18 executados (39%), acerto 44%, +1,4R (+7,00 USDT), +0,08R/op. SELL LIMIT 9: 67%, +4,1R;
+  BUY LIMIT 8: 12%, −3,5R; SELL STOP 1: +0,8R. Score 80–89: 80%, +3,2R; 70–79: 33%, −0,8R. (Já fechando às 05:00.)
+- Radar: 237 planos, 163 executados, 161 encerrados, acerto 47%, +1,4R (+6,05 USDT) ≈ +0,01R/op.
+  AGULHA 56: 34%, −17,4R (semana anterior: +14,9R!) • RESPIRO 53: 55%, +12,0R (recalibrado 10/11) • SWEEP 52:
+  52%, +6,8R (semana anterior: −11,2R). Os tipos se invertem de uma semana para outra → sem vantagem estável;
+  2 semanas somam ≈ +3,4R em ~420 operações.
+- Profile: 20 sinais, 16 executados, 15 encerrados, acerto 47%, +2,0R (+9,82 USDT), +0,13R/op (semana anterior
+  −3,1R). SELL LIMIT 14: 50%, +3,0R; BUY LIMIT 1: −1,0R (filtro do BTC barrou as compras). Score 80–89: 57%, +3,2R.
+- Comparação por operação: Sniper +0,39R • Profile +0,13R • Ásia +0,08R • Radar ≈ +0,01R. Total simulado ≈ +13,4R.
+- Score 80–89 foi a melhor faixa no Sniper, Ásia e Profile nesta semana (70–79 negativo no Ásia e no Profile);
+  na semana anterior o padrão era outro. Candidato a filtro (nota mínima 80) se repetir na próxima semana.
+- Recomendação: dinheiro real no Sniper; Ásia opcional; Radar só como lista/monitoramento até mostrar vantagem.
+
+## Relatórios 15/11 a 22/11 — Sniper, ST200 e Ásia
+- Sniper: 31 encerradas, acerto 48%, +3,9R (+19,51 USDT), +0,13R/op. BUY LIMIT 7: 0%, −6,2R • SELL LIMIT 24: 62%,
+  +10,1R (semana 1 foi o contrário: compras 75%). Score: 90+ +2,5R • 80–89 −2,0R • 70–79 +4,0R • <70 −0,6R
+  (de novo sem ordem). Duas semanas: ≈ +12,5R em 53 operações (+0,24R/op).
+- ST200 (1ª semana, versões com 5m e antecipação): 42 encerradas, acerto 38%, +8,0R (+40,09 USDT). BUY ANTECIPAÇÃO
+  15: −2,5R • BUY PULLBACK 6: 0%, −5,8R • SELL ANTECIPAÇÃO 11: +9,7R • SELL PULLBACK 10: +6,7R. FIL (stop de 0,4%) deu
+  +10,5R sozinha: sem ela, ≈ −2,5R.
+- Padrão comum: compras perderam (Sniper −6,2R; ST200 −8,3R), vendas ganharam — o lado do mercado decide.
+  Proposta: filtro de direção (SuperTrend do 4h/diário ou BTC) bloqueando operações contra o mercado no Sniper
+  (o ST200 já tem o filtro do tempo maior desde 19/11).
+- Ásia: 40 sinais, 17 executados (43%), acerto 71%, **+9,3R (+46,46 USDT)**, +0,55R/op — melhor semana do Ásia
+  (semana anterior +0,08R/op). SELL LIMIT 13: 69%, +9,1R; BUY LIMIT 2: +0,7R; BUY STOP 2: −0,5R. Score 80–89 +6,6R,
+  70–79 +2,7R. Primeira semana inteira com fechamento às 05:00 + filtro do BTC + stop máx. 8%.
+- Por operação: Ásia +0,55R • ST200 +0,19R • Sniper +0,13R. O filtro de direção do Ásia (BTC) reforça a proposta
+  de filtro de direção no Sniper.
+
+## Relatório 22/11 a 29/11 — Sniper
+- 26 encerradas, acerto **62%** (meta do Bruno), **+20,3R (+101,34 USDT)**, +0,78R/op — melhor semana.
+  BUY LIMIT 11: 45%, +2,4R • SELL LIMIT 15: 73%, +17,9R. Score: todas as faixas positivas, sem ordem (abaixo de 70:
+  14 ops, +6,1R). Saída antecipada (amostra pequena): saindo +0,5R × segurando +1,9R → segurar rendeu mais.
+- Três semanas: ≈ +32,8R em 79 operações (+0,42R/op). Com compras positivas nesta semana, o filtro de direção no
+  Sniper fica em espera (continuar medindo).
+
+## Observações dos resultados
+- **Ásia — ordens que não executam:** ~30–40% executam (31/10: 5; 01/11: 3; 02/11: 6; 05/11: 2; 06/11: 3 de 10). Entradas longe do preço em boa parte
+  das noites. Avaliar pela distância da entrada (as mais perto x as mais longe) e quanto rendem as que executam.
+  Só aproximar entradas se os números pedirem — a entrada tem que continuar boa.
+- **Ásia — saída às 05:00:** relatório 1 mostrou "fechar às 05:00" (−0,2R) melhor que segurar (−0,6R); depois,
+  SUI/FARTCOIN/DOGE bateram TP2 após a sessão. Regra em uso: sem TP1 fecha; com TP1 deixa correr com stop na
+  entrada; não executada cancela.
+- **Score 90+** foi pior que 80–89 no relatório 1 (amostra pequena). Bônus de liquidez já reduzido e penalidade
+  de moeda repetida já implementados (04/11).
+- **Sniper (Londres/NY):** 04/11 teve 4 SELL no stop juntos (BTC virou para cima). Já implementado: filtro do BTC,
+  máximo 3 no mesmo lado, só compras nas 50 maiores altas (05/11). Avaliar a validade das ordens até 14:00/15:00
+  em vez de 17:00 (DOGE executou 16:55 e perdeu).
+- **Radar Lista 06/11 (1º resumo de planos):** 33 planos, 31 executados, 17 encerrados, −5,1R. Por tipo:
+  RESPIRO 7 stops e 0 acertos (≈−7R); SWEEP 6 TP1→zero e 2 stops (≈+1R); AGULHA 1 zero e 1 stop. Nenhum plano
+  chegou ao TP2 (vários bateram TP1 e voltaram). Avaliar: tirar RESPIRO dos planos (ou filtrar com o SuperTrend do
+  4H a favor / regime), TP2 mais curto ou saída maior no TP1, e menos planos por dia (quase todos executam porque a
+  entrada é no fechamento). Até lá: priorizar SWEEP, evitar RESPIRO. **10/11: RESPIRO recalibrado** (limitada no próximo nível 0,5/0,618, stop além do 0,786 e ≥ 1 ATR) e planos recalculados quando o preço já passou da entrada (caso HYPE).
+- **Erros de execução que custaram:** alavancagem esquecida (IRYS 20x, INJ 100x — liquidações), ordens do Ásia não
+  canceladas que executaram fora da sessão (TRX, talvez UNI), parcial do TP1 não realizada (WLD).
+  08/11: ACT long 20x liquidada (−10,79 USDT, −100% da margem; entrada 0,01105, liquidação 0,010548 = −4,5%):
+  com risco de 5 USDT o stop ficaria ~2,3% abaixo e deveria ter saído antes — provável stop não colocado/não
+  acionado. ARB long 17x no stop dentro do plano (−4,85 USDT). MET long 13x (Sniper antigo, aberta 06:59, mantida
+  após o fim da sessão das 17:00) no stop às 18:55: −5,72 USDT (stop 0,2984, saiu a 0,2975 = derrapagem + taxas).
+  Dia 08/11 nas operações reais: −21,36 USDT. Regra do Bruno após stop: reduzir a próxima operação.
+  09/11: PEPE long 18x do Sniper novo (Bruno): entrada 0,00000509, SL 0,00000499 (−5), alvo 0,00000531 batido
+  às 12:46: **+10,93 USDT** (2,2R). Stop subido para a entrada+ depois do avanço. 1º acerto do setup novo.
+  10/11: CAP short 6x no stop (entrada 0,1116, saída 0,11938, stop ~7%): −4,78 USDT, dentro do plano. OP long 20x
+  saiu no zero a zero (+0,14). Ordens ENA e PUMP de 09/11 (vencidas) mandadas cancelar. ONDO long 20x (Radar) no stop: −2,93 USDT (plano −2,86). XRP short 20x no stop às ~15:50: −2,81. HYPE short 20x (Radar RESPIRO, entrada 72,2 em vez da limitada 71,86 do plano; stop 72,44 ficou a 0,33%) às 17:50: −1,32. Real desde 08/11: −22,13 USDT (1 alvo, 1 zero a zero, 7 stops).
+  11/11: PEPE long 20x (Radar SWEEP), 30M PEPE, entrada 0,0000050420, saída 0,0000049913 (antes do stop do plano 0,0000049494): −1,60. Real desde 08/11: −23,73 USDT (1 alvo, 1 zero a zero, 8 stops).
+  14/11: XPL short 18x (Sniper com stop novo acima do topo do rompimento): entrada 0,0502, saída 0,04827 antes do
+  alvo 0,04774: **+8,24 USDT** (~1,6R). PUMP short 13/11 saiu no zero (−0,11). USELESS long **30x LIQUIDADA**
+  (500 moedas, entrada 0,12836, liquidação 0,12536 = −2,3%; perda ≈ margem ~2,1 USDT): alavancagem acima da
+  sugerida e sem stop antes da liquidação — mesmo erro da ACT, só não doeu mais porque a posição era pequena.
+  Real desde 08/11 (operações mostradas): ≈ −17,7 USDT.
+
+## Ideias para decidir
+1. **Regime do diário** (lateral x tendência) em cada alerta do Radar e no relatório. Diário lateral favorece
+   "ida e volta" na faixa (SWEEP, extremos); tendência favorece SUPERTREND/pullback. Inspiração: grupo do Daniel
+   Felice (BTC diário de lado entre ~69k e ~83–92k, várias operações no 30m).
+2. **Kairi** (distância % entre preço e média de 25; limites = metade da volatilidade do ativo) como sinal de
+   retorno à média no Radar, com vela de virada e filtro de tendência do 4H.
+3. **Fibonacci "filé mignon"** (máxima → mínima do dia, operar de 76,4% a 23,6%): faltam regras de topo/fundo
+   confirmado e stop. Perfil "P" virou o robô Profile.
+4. **Gestão de saída única** (o usuário não gosta de parcial): opção de um alvo só + stop móvel (sobe o stop
+   conforme o preço anda), com relatório medindo esse estilo. Exemplo no grupo (06/11): compra no BTC ~75,3k após o
+   Buy no fundo do recuo, TP fixo e stop móvel subindo até fechar no lucro.
+5. **Lista negra por moeda** (IRYS, HYPE citadas): decidir com o "resultado por moeda" do relatório (já
+   implementado), não por uma ou duas perdas.
+6. **Sobreposição Ásia × Sniper:** opção A (Sniper na Wispbyte lendo o state.json do Ásia) adiada; por ora a rotina
+   das 04:45 resolve.
+7. **Filtro do BTC no Ásia e no Profile** — implementado em 08/11.
+8. **Lembrete de alavancagem** nos alertas ("confira a alavancagem do par antes de enviar") — oferecido, não pedido.
+9. **Backtest com dados reais:** liberar no ambiente o acesso aos dados públicos da OKX/MEXC para testar variações
+   (SuperTrend, distância das entradas, regime) no histórico.
+10. **Calendário macro/geopolítico:** avisar nos planos os dias de CPI, NFP e decisão do Fed (10:30 ou 16:00 de
+    Brasília) e evitar ordens/posições perto do horário (Sniper é o mais exposto). Fonte: agenda econômica
+    automática (precisa de acesso a dados) ou lista manual de datas no topo do código. Inspiração: post da
+    cripto.ico ("quem opera futuros e não olha o macro e o geo vira doador de liquidez").
+11. **Fim de semana:** volume costuma ser fraco (preço lateral, menos execução, mais stops por ruído). Avaliar
+    reduzir risco/quantidade de ordens no sábado e domingo e separar no relatório o resultado dias úteis × fim de
+    semana. Exemplo: BTC 06/11 caiu de 80k para ~75k e começou a andar de lado com volume secando.
+12. **Volume mínimo do universo:** Radar exige 30M USDT/24h e Profile 5M; moedas menores (ex.: ACT 06/11, +13% no
+    4h, só 2,8M de volume no spot da Binance) ficam de fora de propósito (manipulação, pavios). Avaliar se vale
+    baixar o mínimo, sabendo que o risco sobe.
+13. **Forex** (depois do cripto estar redondo): conta demo na Pepperstone, estratégia Ásia → Londres em GBP/USD e
+    EUR/USD.
+
+## Áudio do Daniel Felice (06/11) — ajustes possíveis no setup SUPERTREND do Radar
+- Rompimento forte de uma **resistência** (BTC 78–79k) — hoje o gatilho é só cruzar as SMA 8/21; exigir também
+  fechar acima de um topo anterior.
+- Pullback: comparar o volume da volta abaixo do nível rompido com o volume do rompimento (menor = correção,
+  maior = virada). Já existe "volume do recuo <= 0,7× o do impulso".
+- Correção típica 0,5–0,618, às vezes ~70%: estender a zona de ouro até 0,705.
+- Na zona, ele espera o preço "pedir volta" no 15m (confirmação). O usuário prefere entrar no fim do pullback,
+  antes da retomada — testar as duas formas.
+- Print do histórico do BTC: impulso ~55k → ~110k corrigiu até ~76k (~0,6, zona de ouro), apareceu Buy do
+  SuperTrend logo após o fundo e retomou até ~125k. Terceira opção de entrada para testar: virada do SuperTrend
+  (1-2-10) depois do pullback na zona de ouro, como confirmação do fim do recuo.
+- A linha do SuperTrend do 30m contra a operação funciona como resistência (BTC 06/11: preço encostando em
+  76.517 após a queda; "se não romper forte a trend vai ter mais queda"). Incluir essa linha no cálculo do espaço
+  até a resistência (hoje só pivôs do 4H/diário) e só entrar quando o preço romper com força.
+- Saída na resistência histórica (já é o TP2). Operar no 1h para pegar movimentos de ~2h: testar o setup também
+  no 1h. Viés pelo diário ("amarela do diário").
+
+## Bruno Aguiar (MAC Treinamento, aula 02) — base do novo Sniper (em definição)
+- Regras: (1) só entrar depois de um rompimento (ex.: fechar além da SMA "amarela"); (2) confirmar com volume
+  e estrutura (não entrar com volume de agressão caindo nem no meio de movimento esticado); (3) calcular alvo
+  (espaço até o próximo suporte/resistência, ex.: SMA200) e stop técnico antes de entrar; (4) só sair num
+  rompimento no sentido contrário; (5) entrar no sentido do novo rompimento (virar a mão); (6) nunca sair do setup.
+- Gestão dele: até 20% da banca por operação, stop gain 200% / stop loss 80% da margem (≈ 2,5 : 1), meta de 60% de
+  acerto; após um stop, a próxima entra com ~5% da banca. "Fórmula 70/70": blocos de 70 operações pequenas.
+- Pontos de atenção: 20% da banca × 80% de perda = 16% da banca por stop (5 stops seguidos levam ~58% da banca);
+  os 60% de acerto não aparecem nos nossos relatórios (melhor tipo: AGULHA 49%). Manter risco fixo em USDT.
+- A definir: período e tempo gráfico da SMA "amarela"; o que conta como rompimento (fechamento + volume mínimo);
+  entrada a mercado no fechamento ou limitada no reteste; stop (abaixo da vela do rompimento ou do último fundo);
+  se o usuário consegue executar alertas ao vivo entre 05:00 e 17:00. Parecido com o SUPERTREND do Radar.
+- Respostas do usuário (08/11): amarela = SMA 21; linha azul = média de 20 do volume; confirmação na vela
+  seguinte também com volume; Fibonacci do fundo do rompimento ao topo, zona 0,5–0,618; volume do pullback secando.
+  Setup é um só em todos os tempos: rompimento e gatilho no 30m, com longs e shorts do 30m "dentro" das ondas
+  do 2h/4h (não basta "SuperTrend a favor"). D = contexto. Operar os dois lados ("ganhar nos dois movimentos").
+  Entrada: ordem limitada entre 0,5 e 0,618 conforme o volume, sem esperar vela de virada. Stop conforme a
+  entrada, risco de 5 USDT (antes tinha dito 3). Alvo: topo/fundo do 2h, com aviso de saída no rompimento
+  contrário. 24h. Moedas: evitar só as muito voláteis/manipuláveis.
+- **Implementado em 08/11** (`robo_sniper/`, estado em `state_sniper_bruno.json`): gatilho no 30m, ordem
+  limitada no 0,5/0,618, stop além do 0,786, alvo no topo/fundo do 2h (mín. 1,5R), saída no rompimento
+  contrário, fases do 2h/4h (D contexto), 24h, risco 5 USDT, blocos de 70 no relatório. O Sniper da faixa da
+  Ásia foi para `robo_sniper_londres/`. A conferir nas primeiras semanas: quantidade de sinais, acerto por
+  bloco, se o 0,5 executa pouco e se o alvo no 2h está longe demais.
+- **Em aberto (11/11): stop do Sniper.** USELESS long: stop além do 0,786 (0,136421) foi varrido e o preço voltou;
+  o fundo do rompimento (0,1348) segurou. Proposta: stop abaixo do fundo do rompimento (0% da Fibo) − 0,2 ATR,
+  posição menor para manter o risco em USDT; efeito: R:R menor e menos alertas. Decidir se mantém o mínimo de
+  1,5R ou baixa para 1,2R. **Decidido e implementado (11/11):** stop abaixo do fundo do rompimento − 0,2 ATR e alvo = primeiro nível que paga ≥ 1,5R (topos do 2h, do 4h, extensões 1,272/1,618).
+  13/11: PUMP short contra a recuperação do 30m → filtro de volume do pullback mais rigoroso (todas as velas abaixo da linha azul; maior vela < 50% da maior do impulso). Ideia para o relatório: separar operações a favor × contra a tendência do 30m.
+  16/11: WLD long seguindo o alerta à risca (BUY LIMIT 0,2593 na MEXC) executou, mas o robô (preço da OKX)
+  marcou "não executou" → folga de 0,15% para contar a execução e aviso "se a sua já executou, siga com o stop e
+  o alvo do alerta". WLD fechada a 0,2631: +3,91 USDT. BNB short 20x aberto (stop 600,22, alvo 565,6).
+  16/11: BNB (+1,02) e HYPE (+3,78) fechadas seguindo o aviso "rompimento contrário" do Sniper (11:30). Lição da
+  MEXC: mudar quantidade/margem depois de preencher TP/SL apaga o SL (provável causa da liquidação da ACT).
+  Real desde 08/11 (operações mostradas): ≈ −9,0 USDT.
+  Às 13:03 o mercado despencou: ~12 vendas do Radar no TP1 (algumas no TP2) e a saída antecipada do Sniper (11:30)
+  tirou HYPE/BNB antes da queda → relatório do Sniper passa a medir a saída antecipada (salvou × tirou cedo).
+  16-17/11: UNI short (Sniper) no stop −5,00 e AAVE short (Radar SWEEP, ordem de 17:04 executada às 21:12, fora da
+  validade de 2h) no stop −5,07 — as duas vendas caíram juntas no repique (correlação). LINK não executou por falta
+  de margem. Real desde 08/11 (operações mostradas): ≈ −19,1 USDT.
+  17/11: LINK short (Sniper) executou depois e fechou no 0x0 (stop na entrada). OP e QNT short (Sniper) abertas
+  conforme o alerta. VVV long: ordem digitada errada (21,934 em vez de 21,2934, gatilho ">=") — refeita, entrou a 21,43 (risco 6,17).
+  QNT short fechada a 152,06: **+5,46** • OP short fechada a 0,07471: **+7,41** (as duas do Sniper, seguindo o alerta).
+  VVV long no stop às 12:48 (saída 20,858; stop 20,874): −6,54 — maior que 5 pela entrada a 21,43 em vez de 21,2934
+  (+ derrapagem/taxas). Mesma queda do mercado que deu lucro nas vendas QNT/OP. Dia 17/11: +6,33 líquido.
+  Real desde 08/11 (operações mostradas): ≈ −12,7 USDT.
+  18/11: AAVE short 20x (Sniper, entrada 112,56, stop subido para a entrada) fechada na mão às 12:51 com +78,7% da
+  margem (~+9,5 USDT). AXIS long 18x (ST200, antecipação) em aberto. ETH long 18x (era a 3ª posição; aberta 11:10, entrada 1.789,3)
+  no stop a 1.748: −5,41. AXIS (ST200) saiu no zero a zero às 10:58 (−0,11; stop subido para a entrada).
+  ASTER short 7x (Sniper 17/11 15:00, SELL LIMIT 0,5656, stop 0,6016, alvo 0,48) entrou a 0,5657; 19/11 com stop
+  na entrada e +5,4 em aberto. Real desde 08/11 (operações mostradas): ≈ −8,7 USDT.
+  19/11: ASTER fechada na mão às 12:07 com +61,5% da margem (~+7,0 USDT). HUMA short 9x: card "Closed PNL" +34,2%, mas
+  o usuário diz que ainda não fechou (a confirmar). HYPE long 18x (entrada 68,738) saiu no zero a zero às 12:15
+  (−0,16; stop na entrada). ONDO long 18x: ordem esquecida (vencida) executou a 0,3013 e deu stop a 0,2976:
+  −4,70 (dentro do risco, mas fora do plano). Real desde 08/11 (operações mostradas, sem a HUMA): ≈ −6,6 USDT.
+  20/11: LINK short 20x (entrada 8,805, saída 8,56): **+8,62 USDT** (+53,6% da margem). Real desde 08/11: ≈ +2,0 USDT
+  — placar real positivo pela primeira vez.
+  BTC 17/11 17h30: rompimento + pullback raso (~0,382) + retomada sem alerta do Sniper (prováveis: recuo não chegou
+  ao 0,5; volume da confirmação abaixo da linha azul inflada pela vela das 12h; nota baixa contra 4h/D em venda).
+  → Sniper escreve no console "Diagnóstico BTC/ETH: motivo". Domingo: avaliar entrada no 0,382 se houver vários casos.
+
+## Material do grupo (15/11) — "O método e a visão do BTC no diário" (PDF)
+- 6 indicadores em ordem: volume, SMA 8 (branca), SMA 21 (amarela), Pivot SuperTrend 1-2-10, topo/fundo
+  (4h ou diário), Fibonacci (0,5 / 0,618 / 0,786); SMA 200 no gráfico. Nada de SMA 50, cunha, retest.
+- Entrada: rompeu (SMA 21 ou a trend) com volume → espera o pullback → volume do pullback MENOR que o do
+  rompimento → entra "bem no finalzinho do pullback". O pullback pode ir buscar a trend contrária sem invalidar.
+- Fim do pullback no 5m: a SMA 8 dobra, rompe a SMA 21 do 5m, faz um mini-pullback sem volume e entra.
+- Fractal: 5m → 30m → 2h → 4h → diário; "long, short, long, short".
+- BTC diário: Fibo do topo 87.434,7 ao fundo 61.753; 0,786 = 81.938,8 decide (acima: 92k e 109k; abaixo: segue
+  caindo). SuperTrend diário em venda (79.876). Preço ~65k em 15/11.
+- Ideias para os robôs: (1) linha de contexto do BTC diário (zona Fibo e SuperTrend do D) nos alertas;
+  (2) Sniper: aviso de "fim do pullback" pelo 5m quando o preço chega à zona; (3) rompimento também pela
+  SuperTrend, não só pela SMA 21.
+
+## Dica do Daniel (17/11) — "movimento de trend a trend" (BTC 1m, prints + áudios 11–14; 10 áudios sem transcrição)
+- Prints: BTC 1m 17/11 com Pivot SuperTrend 1-2-10 e SMA 200: na lateral das 13h às 18h, Sell/Buy alternados
+  (~15 viradas); o preço vai de uma linha da trend à outra.
+- Áudio 12: rompeu a trend (às vezes passa um pouco) → pullbackzinho até 0,618–0,786 da perna que rompeu → a
+  SMA 8 (branca) dobra → o preço vai buscar a trend que nasceu do outro lado. No 4h em alta: escada (rompe,
+  0,618/0,786, sobe). Short é o espelho, com perna maior para baixo.
+- Áudio 13: tocou a SMA 200 por baixo → não comprar; quando a branca virar para baixo, o preço vai buscar a trend
+  de baixo (5m); depois nasce uma trend acima da 200.
+- Diferenças para o Sniper: gatilho = virada da SuperTrend (não a SMA 21); zona 0,618–0,786 (não 0,5–0,618);
+  entrada na virada da SMA 8 (confirmação, não ordem limitada); alvo = linha da trend oposta (alvo curto).
+- 90% de acerto: não comprovado; nos prints da lateral parece limpo, mas é visto depois do fato. Medir antes
+  (simulação, como o Sniper), começando por BTC/ETH no 5m e no 30m.
+- Transcrição completa (15 áudios, 18/11) — o "movimento trend + 200" (long; short é o espelho):
+  0) Contexto no tempo maior: preço numa Fibo-chave do D/4h (BTC parou na 0,786 do diário); os gráficos pequenos
+     começam a virar.
+  1) Abaixo da SMA 200 que cai: rompe a ST para cima, volta a buscar a ST de baixo, rompe de novo ("tuf, tuf"),
+     de lado, sem perder o fundo — fundos subindo; as linhas da ST (de venda em cima e de compra embaixo) vão
+     subindo em direção à 200. Operações pequenas trend→trend com Fibo 0,618–0,786.
+  2) Compressão: a "cabecinha" da ST de venda chega perto da 200 → "entre long, espera" (mesmo indo e voltando).
+  3) Explosão: quando a 200 dobra, o preço cruza a 200 com spread ("lapada").
+  4) Depois: espera o pullback (pode furar a 200 um pouco, a ST de compra está perto); não perde a 200, rompe a
+     ST e busca a que nasceu acima — com as STs acima da 200, fica na operação mesmo nos pullbacks.
+  Primeiro toque na 200 por baixo (SMAs 8/21 esticadas) = volta para a ST de baixo; não comprar ali.
+  Até onde vai: Fibonacci do tempo maior. Promessas de 300%/3.000% são ROE alavancado, não acerto.
+- **Implementado em 18/11 como robô SuperTrend 200** (`robo_st200/`), no lugar do Profile (mesmo bot): BTC, ETH, SOL,
+  XRP, BNB no 30m e 5m; avisos de compressão/explosão; entradas na antecipação (encostou) e no pullback, com stop,
+  alvo, alavancagem e margem; saída quando perde a 200 com a trend contra. Relatório separa antecipação × pullback.
+  18/11: passa a varrer como o Sniper (OKX + MEXC, volume ≥ 10M; 5m só nas 50 maiores); avisos de etapa só para WATCH.
+  19/11: FIL 5m com stop de 0,40% pedia margem de 62 USDT a 20x → ST200 só em 15m/30m/1h/2h/4h/6h (sem 5m), stop
+  mínimo de 1 ATR; teto de alavancagem 125x no ST200 e no Sniper (a regra liquidação ≥ 2× o stop continua).
+  19/11: muitos stops no ST200 (versão 5m/antecipação) → antecipação vira só aviso; entradas só no pullback
+  depois da explosão, com filtro da SuperTrend do tempo maior (4h para 15m/30m/1h; diário para 2h/4h/6h).
+  Resumo ST200 19/11 (versões antigas, com 5m e antecipação): 20 operações, 17 encerradas: alvo 3, stop 7, saída 7.
+  Antecipação 10: alvo 2, stop 4, saída 4 • Pullback 7: alvo 1, stop 3, saída 3. Os 3 alvos foram no 5m; no 15m/30m:
+  0 alvo, 4 stops, 3 saídas. R das saídas só no relatório de domingo.
+  Sniper 19/11: bloco 1 em 44/70, acerto 41%, +3,4R (era +5,0R em 31/70; as últimas 13 deram −1,6R, quase todas vendas).
+
+## Dica do grupo (26/11) — "por que o Bruno tem 100% de assertividade"
+- Print: BTC 30m com SuperTrend, SMA 8/21/200. Subida forte (~56k → ~62,5k, linha amarela desenhada), Sell da
+  trend no topo, queda, Buy no fundo (~58k), nova subida; linha vermelha desenhada projetando um recuo até ~59,3k e
+  depois subida forte (acima de 63k).
+- Texto: "Depois de uma subida forte, espera o rompimento da SMA amarela com volume ou a trend." "Depois do
+  primeiro pullback vc ..." (mensagem cortada no print — pedir o resto).
+- Leitura provisória: depois de um impulso forte, a primeira quebra da SMA 21 (com volume) ou da SuperTrend marca o
+  pullback; a entrada é no fim do PRIMEIRO pullback, a favor do impulso. É o gatilho do Sniper; a novidade seria
+  priorizar o primeiro pullback depois de um impulso forte (e aceitar a quebra da trend como alternativa à SMA 21).
+  "100% de assertividade" = afirmação do grupo, não medida.
+
+## Meta combinada
+Semana positiva em R, escolhendo as ordens por critério (não no olho). Objetivo do usuário: ao menos duas operações
+de sucesso por dia — caminho: descobrir pelos relatórios quais robôs/tipos/notas acertam mais o TP1.
