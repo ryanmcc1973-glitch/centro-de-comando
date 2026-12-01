@@ -3,3 +3,4 @@ state*.json
 state*.tmp
 radar_lista_*.json
 __pycache__/
+com_tokens/
