@@ -1,0 +1,14 @@
+# Robôs em produção (cópias de 01/12, recebidas dos servidores)
+
+Arquivo único por robô, sem os tokens do Telegram (preencha `TELEGRAM_TOKEN`/`TELEGRAM_CHAT_ID`, ou
+`TOKEN`/`CHAT_ID` no Radar, antes de instalar).
+
+| Arquivo | Robô | Onde roda | Estado |
+|---|---|---|---|
+| `robo_asia.py` | Robô Ásia (plano 19:00, sessão 21:00–05:00, fecha tudo às 05:00, filtro do BTC, stop máx. 8%) | Wispbyte | `state.json` |
+| `robo_st200.py` | SuperTrend 200 (15m a 6h, entradas no pullback com filtro do tempo maior, stop mín. 1 ATR) | Wispbyte | `state_st200.json` |
+| `iniciar.py` | Liga Ásia, Sniper e ST200 que estiverem na pasta e religa quem cair | Wispbyte | — |
+| `robo_sniper.py` | Sniper — setup Bruno Aguiar (SMA 21 + zona de ouro, 30m) | servidor do Sniper | `state_sniper_bruno.json` |
+| `app.py` | Radar Lista (OKX + MEXC, ≥ 30M USDT) | SillyDev | `radar_lista_*.json` |
+
+Risco atual: 5 USDT por operação em todos. Histórico de decisões: `docs/anotacoes.md`.
