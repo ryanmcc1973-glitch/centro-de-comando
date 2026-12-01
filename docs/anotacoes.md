@@ -272,6 +272,13 @@ Ideias e observações juntadas durante a semana. Nada aqui foi implementado ain
   priorizar o primeiro pullback depois de um impulso forte (e aceitar a quebra da trend como alternativa à SMA 21).
   "100% de assertividade" = afirmação do grupo, não medida.
 
+## Radar BTC (01/12)
+- Radar Lista substituído pelo **Radar BTC**: só BTC e SOL, no 30m, mesmo bot e servidor (SillyDev, app.py).
+- Duas lógicas independentes: 🎯 Sniper (SMA 21 + zona de ouro) e 📈 ST200 (SuperTrend × SMA 200, entrada no pullback
+  com a SuperTrend do 4h a favor). ⭐ Confluência quando os dois apontam o mesmo lado; aviso quando o outro já tem
+  operação aberta na moeda. Relatório separa "(Sniper)" × "(ST200)"; 70/70 conta só o Sniper.
+- Sniper e ST200 completos continuam rodando como estão.
+
 ## Meta combinada
 Semana positiva em R, escolhendo as ordens por critério (não no olho). Objetivo do usuário: ao menos duas operações
 de sucesso por dia — caminho: descobrir pelos relatórios quais robôs/tipos/notas acertam mais o TP1.
