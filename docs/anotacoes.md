@@ -282,6 +282,7 @@ Ideias e observações juntadas durante a semana. Nada aqui foi implementado ain
   compra ativo) e SuperTrend do 4h a favor. ST200: 4h a favor + regra de volume do Sniper no pullback + alvo do
   Sniper (topo do 2h/4h ou extensão que pague 1,5R). ⭐⭐⭐ confluência • ⭐⭐ filtros ok • barrados são simulados sem
   enviar; o relatório compara os três grupos para decidir com números se os filtros ajudam.
+- Instalado no SillyDev (app.py) em 01/12 às 10:37 — "RADAR BTC online" confirmado no Telegram.
 
 ## Meta combinada
 Semana positiva em R, escolhendo as ordens por critério (não no olho). Objetivo do usuário: ao menos duas operações
