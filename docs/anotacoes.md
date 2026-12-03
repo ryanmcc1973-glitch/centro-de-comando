@@ -214,8 +214,10 @@ Ideias e observações juntadas durante a semana. Nada aqui foi implementado ain
   entrou a 0,13811 e saiu a 0,13497 no stop (derrapagem + taxas): **−5,13 USDT**, dentro do plano. 2h estava abaixo
   da zona (0,618–0,786). Real desde 08/11: ≈ +61,9 USDT.
   03/12: SUI long 7x (15:17→18:32, entrada 0,6245, saída 0,6556): **+4,39 USDT** (+34,9%). BTC long 100x (17:58→18:27,
-  entrada 52.515,5, saída 53.939,4): **+53,56 USDT** (+266,4%). Real desde 08/11: ≈ +119,8 USDT. Pendentes: BTC long
-  +279,65% (valor em USDT), BTC long 50x (print cortado), BTC 100x antigo interrompido, HBAR short do Sniper.
+  entrada 52.515,5, saída 53.939,4): **+53,56 USDT** (+266,4%). BTC long 50x (17:57:54→17:58:10, aberta e fechada
+  antes da 100x): −0,06. DOT long 50x (16:41→17:42, entrada 0,6276, saída 0,6394): **+8,81 USDT** (+88,5%). DIA long
+  20x (fechada antes das 17:42; entrada 0,1091, saída 0,1107): **+2,82 USDT** (+27,4%). Real desde 08/11: ≈ +131,4 USDT
+  (03/12 sozinho ≈ +129,4). Pendentes: BTC long +279,65% (valor em USDT), BTC 100x antigo interrompido, HBAR short.
   BTC em ~52–54k em 03/12 (cenário de Elliott do usuário: 44k; invalidação acima de 126k).
   BTC 17/11 17h30: rompimento + pullback raso (~0,382) + retomada sem alerta do Sniper (prováveis: recuo não chegou
   ao 0,5; volume da confirmação abaixo da linha azul inflada pela vela das 12h; nota baixa contra 4h/D em venda).
