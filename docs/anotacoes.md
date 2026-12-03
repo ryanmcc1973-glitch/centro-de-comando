@@ -207,6 +207,9 @@ Ideias e observações juntadas durante a semana. Nada aqui foi implementado ain
   −4,70 (dentro do risco, mas fora do plano). Real desde 08/11 (operações mostradas, sem a HUMA): ≈ −6,6 USDT.
   20/11: LINK short 20x (entrada 8,805, saída 8,56): **+8,62 USDT** (+53,6% da margem). Real desde 08/11: ≈ +2,0 USDT
   — placar real positivo pela primeira vez.
+  03/12 (print): ZEC short 80x (setup Bruno, operado na mão): entrada 775,15, saída 726,03 (−6,3%): **+65 USDT**
+  (+485% da margem → margem ≈ 13,4 USDT). Real desde 08/11 (operações mostradas): ≈ +67 USDT. A BTC long 100x
+  (sem stop, alvo +6000%) não foi registrada (resultado não informado).
   BTC 17/11 17h30: rompimento + pullback raso (~0,382) + retomada sem alerta do Sniper (prováveis: recuo não chegou
   ao 0,5; volume da confirmação abaixo da linha azul inflada pela vela das 12h; nota baixa contra 4h/D em venda).
   → Sniper escreve no console "Diagnóstico BTC/ETH: motivo". Domingo: avaliar entrada no 0,382 se houver vários casos.
