@@ -210,6 +210,9 @@ Ideias e observações juntadas durante a semana. Nada aqui foi implementado ain
   03/12 (print): ZEC short 80x (setup Bruno, operado na mão): entrada 775,15, saída 726,03 (−6,3%): **+65 USDT**
   (+485% da margem → margem ≈ 13,4 USDT). Real desde 08/11 (operações mostradas): ≈ +67 USDT. A BTC long 100x
   (sem stop, alvo +6000%) não foi registrada (resultado não informado).
+  03/12: CT long 18x (Sniper 07:30 UTC, nota 100, BUY LIMIT 0,13813, stop 0,135077, alvo topo do 2h 0,15261 = 4,7R)
+  entrou a 0,13811 e saiu a 0,13497 no stop (derrapagem + taxas): **−5,13 USDT**, dentro do plano. 2h estava abaixo
+  da zona (0,618–0,786). Real desde 08/11: ≈ +61,9 USDT.
   BTC 17/11 17h30: rompimento + pullback raso (~0,382) + retomada sem alerta do Sniper (prováveis: recuo não chegou
   ao 0,5; volume da confirmação abaixo da linha azul inflada pela vela das 12h; nota baixa contra 4h/D em venda).
   → Sniper escreve no console "Diagnóstico BTC/ETH: motivo". Domingo: avaliar entrada no 0,382 se houver vários casos.
