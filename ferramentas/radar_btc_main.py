@@ -26,8 +26,10 @@ import logging
 import os
 import re
 import sys
+import smtplib
 import threading
 import time
+from email.message import EmailMessage
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -44,6 +46,14 @@ BASE_DIR = Path(__file__).resolve().parent
 # >>> PREENCHA AQUI os dados do bot do Telegram (o bot do antigo Radar Lista) <<<
 TOKEN = "COLE_AQUI_O_TOKEN_DO_BOTFATHER"
 CHAT_ID = "COLE_AQUI_O_CHAT_ID"
+
+# >>> CÓPIA DOS ALERTAS NO GMAIL (para o Claude Duet acompanhar) <<<
+# Cada mensagem do Telegram também vai por e-mail, com o assunto começando por "[Robôs]".
+# Deixe "COLE_AQUI..." para não mandar e-mail. A senha é a "senha de app" do Google (16 letras),
+# não a senha normal do Gmail.
+EMAIL_TO = "COLE_AQUI_O_SEU_GMAIL"
+EMAIL_APP_PASSWORD = "COLE_AQUI_A_SENHA_DE_APP"
+EMAIL_ROBOT = "Radar BTC"
 
 # Moedas e tempo gráfico.
 COINS = ["BTC", "SOL"]

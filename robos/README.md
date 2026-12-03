@@ -13,7 +13,12 @@ Arquivo único por robô, sem os tokens do Telegram (preencha `TELEGRAM_TOKEN`/`
 | `arquivo/robo_st200_v1.py` | SuperTrend 200 original (SMA 200, 15m a 6h); base do ST200 do Radar BTC | — | — |
 | `arquivo/radar_lista_app.py` | Radar Lista antigo (substituído pelo Radar BTC em 01/12) | — | — |
 
-Risco atual: 5 USDT por operação em todos. Histórico de decisões: `docs/anotacoes.md`.
+Risco atual: 5 USDT por operação em todos.
+
+Cópia no Gmail (03/12): todos mandam cada mensagem também por e-mail (assunto "[Robôs] ..."), para o Claude Duet
+ler. Preencha `EMAIL_TO` e `EMAIL_APP_PASSWORD` (senha de app do Google) no topo de cada arquivo; com
+`COLE_AQUI...` não manda. Usa smtp.gmail.com (porta 465, depois 587); se a hospedagem bloquear, o console mostra
+"E-mail não enviado". Histórico de decisões: `docs/anotacoes.md`.
 
 O Radar BTC é montado com `python3 ferramentas/montar_radar_btc.py` a partir do Sniper e do ST200 original
 (`arquivo/robo_st200_v1.py`; remonte depois de mudar um deles).

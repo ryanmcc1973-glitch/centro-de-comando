@@ -26,8 +26,10 @@ import logging
 import os
 import re
 import sys
+import smtplib
 import threading
 import time
+from email.message import EmailMessage
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -44,6 +46,14 @@ BASE_DIR = Path(__file__).resolve().parent
 # >>> PREENCHA AQUI os dados do bot do Telegram (o bot do antigo Radar Lista) <<<
 TOKEN = "COLE_AQUI_O_TOKEN_DO_BOTFATHER"
 CHAT_ID = "COLE_AQUI_O_CHAT_ID"
+
+# >>> CÓPIA DOS ALERTAS NO GMAIL (para o Claude Duet acompanhar) <<<
+# Cada mensagem do Telegram também vai por e-mail, com o assunto começando por "[Robôs]".
+# Deixe "COLE_AQUI..." para não mandar e-mail. A senha é a "senha de app" do Google (16 letras),
+# não a senha normal do Gmail.
+EMAIL_TO = "COLE_AQUI_O_SEU_GMAIL"
+EMAIL_APP_PASSWORD = "COLE_AQUI_A_SENHA_DE_APP"
+EMAIL_ROBOT = "Radar BTC"
 
 # Moedas e tempo gráfico.
 COINS = ["BTC", "SOL"]
@@ -1581,6 +1591,41 @@ class Clock:
         return text
 
 
+def _email_value(value):
+    return "" if not value or value.startswith("COLE_AQUI") else value.strip()
+
+
+def email_copy(text):
+    """Manda uma cópia da mensagem para o Gmail, em segundo plano (se falhar, só registra no log)."""
+    to = _email_value(os.environ.get("EMAIL_TO", "") or EMAIL_TO)
+    password = _email_value(os.environ.get("EMAIL_APP_PASSWORD", "") or EMAIL_APP_PASSWORD).replace(" ", "")
+    if not (to and password and text):
+        return
+    plain = html.unescape(re.sub(r"<[^>]+>", "", text)).strip()
+    first = plain.splitlines()[0] if plain else ""
+    msg = EmailMessage()
+    msg["From"], msg["To"] = to, to
+    msg["Subject"] = f"[Robôs] {EMAIL_ROBOT}: {first[:150]}"
+    msg.set_content(plain)
+
+    def run():
+        for port in (465, 587):
+            try:
+                if port == 465:
+                    server = smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=20)
+                else:
+                    server = smtplib.SMTP("smtp.gmail.com", 587, timeout=20)
+                    server.starttls()
+                with server:
+                    server.login(to, password)
+                    server.send_message(msg)
+                return
+            except Exception as exc:  # porta bloqueada pela hospedagem, senha errada etc.
+                logging.getLogger("email").warning("E-mail não enviado pela porta %d: %s", port, exc)
+
+    threading.Thread(target=run, daemon=True).start()
+
+
 class Notifier:
     def __init__(self, cfg):
         self.cfg = cfg
@@ -1589,6 +1634,7 @@ class Notifier:
 
     # ------------------------------------------------------------ transporte
     def send(self, text):
+        email_copy(text)
         if not (self.cfg.telegram_token and self.cfg.telegram_chat_id):
             log.info("[TELEGRAM DESATIVADO]\n%s", text)
             return True

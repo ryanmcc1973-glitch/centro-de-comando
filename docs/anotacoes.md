@@ -309,6 +309,12 @@ Ideias e observações juntadas durante a semana. Nada aqui foi implementado ain
 - ST200 original guardado em `robos/arquivo/robo_st200_v1.py` (o Radar BTC continua usando ele). Sem backtest:
   o ambiente não acessa a OKX.
 
+## Cópia dos alertas no Gmail (03/12) — ideia do Claude Duet
+- O Duet lê o Gmail, não o Telegram. Todos os robôs (Ásia, Sniper, ST Large Spread, Radar BTC) mandam cada mensagem
+  também por e-mail, com assunto "[Robôs] <robô>: <1ª linha>". Senha de app do Google digitada pelo usuário no
+  topo de cada arquivo (não passa pelo chat nem pelo GitHub). Risco: hospedagem grátis bloquear SMTP (465/587);
+  plano B seria uma API de e-mail por HTTPS.
+
 ## Meta combinada
 Semana positiva em R, escolhendo as ordens por critério (não no olho). Objetivo do usuário: ao menos duas operações
 de sucesso por dia — caminho: descobrir pelos relatórios quais robôs/tipos/notas acertam mais o TP1.
