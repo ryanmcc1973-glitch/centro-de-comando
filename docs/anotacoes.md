@@ -213,6 +213,10 @@ Ideias e observações juntadas durante a semana. Nada aqui foi implementado ain
   03/12: CT long 18x (Sniper 07:30 UTC, nota 100, BUY LIMIT 0,13813, stop 0,135077, alvo topo do 2h 0,15261 = 4,7R)
   entrou a 0,13811 e saiu a 0,13497 no stop (derrapagem + taxas): **−5,13 USDT**, dentro do plano. 2h estava abaixo
   da zona (0,618–0,786). Real desde 08/11: ≈ +61,9 USDT.
+  03/12: SUI long 7x (15:17→18:32, entrada 0,6245, saída 0,6556): **+4,39 USDT** (+34,9%). BTC long 100x (17:58→18:27,
+  entrada 52.515,5, saída 53.939,4): **+53,56 USDT** (+266,4%). Real desde 08/11: ≈ +119,8 USDT. Pendentes: BTC long
+  +279,65% (valor em USDT), BTC long 50x (print cortado), BTC 100x antigo interrompido, HBAR short do Sniper.
+  BTC em ~52–54k em 03/12 (cenário de Elliott do usuário: 44k; invalidação acima de 126k).
   BTC 17/11 17h30: rompimento + pullback raso (~0,382) + retomada sem alerta do Sniper (prováveis: recuo não chegou
   ao 0,5; volume da confirmação abaixo da linha azul inflada pela vela das 12h; nota baixa contra 4h/D em venda).
   → Sniper escreve no console "Diagnóstico BTC/ETH: motivo". Domingo: avaliar entrada no 0,382 se houver vários casos.
