@@ -1,4 +1,4 @@
-"""Caçador (ex-ST200) — o setup do Sniper no 2h, buscando movimentos longos até a SuperTrend do diário.
+"""Robô ST Large Spread (ex-ST200) — o setup do Sniper no 2h, buscando movimentos longos até a SuperTrend do diário.
 
 24h, a cada vela de 2h fechada, varre os futuros USDT-M da OKX e da MEXC e procura o setup do Bruno no 2h:
 rompimento da SMA 21 com volume, confirmação e pullback na zona de ouro (0,5–0,618) com volume secando. A
@@ -43,7 +43,7 @@ except ImportError:  # pragma: no cover
 # ======================================================================
 # CONFIG
 # ======================================================================
-# Configuração do Caçador (setup do Bruno no 2h, alvo na SuperTrend do diário).
+# Configuração do ST Large Spread (setup do Bruno no 2h, alvo na SuperTrend do diário).
 #
 # Os valores vêm das constantes abaixo, de variáveis de ambiente ou de um arquivo
 # `.env.st200` na mesma pasta (que têm prioridade).
@@ -529,7 +529,7 @@ def build_exchanges(cfg):
 # ======================================================================
 # STRATEGY
 # ======================================================================
-# Estratégia do Caçador: o setup do Sniper (Bruno Aguiar) no 2h, com alvo na SuperTrend do diário.
+# Estratégia do ST Large Spread: o setup do Sniper (Bruno Aguiar) no 2h, com alvo na SuperTrend do diário.
 #
 # O setup é um só e aparece em todos os tempos gráficos (horários em UTC):
 #
@@ -924,7 +924,7 @@ def build_signal(c2h, htf, cfg, why=None):
         score += 10
     st = {tf: pivot_supertrend(cs)[-1] if cs else 0
           for tf, cs in (("2h", c2h), ("4h", htf.get("4h")), ("1d", d1))}
-    signal = Signal(direction, entry, stop, [target], c2h[-1][C], c2h[-1][T], setup="CACADOR", score=score)
+    signal = Signal(direction, entry, stop, [target], c2h[-1][C], c2h[-1][T], setup="LARGE_SPREAD", score=score)
     signal.details = {"fib": fib, "start": s.start, "end": s.end, "vol_break": s.vol_break,
                       "vol_ratio": s.vol_ratio, "breakout_ms": s.breakout_ms,
                       "target_label": "linha da SuperTrend do diário", "room_pct": room,
@@ -1341,7 +1341,7 @@ def week_key(now_ms):
 # ======================================================================
 # ALERTS
 # ======================================================================
-# Mensagens do Caçador no Telegram.
+# Mensagens do ST Large Spread no Telegram.
 log = logging.getLogger("robo_st200.alerts")
 
 
@@ -1467,7 +1467,7 @@ class Notifier:
         gain = f" • +{usdt(risk * signal.rr(tp))} USDT" if risk else ""
         be = e + (1 if long else -1) * self.cfg.breakeven_r * signal.risk
         lines = [
-            f"🏹 <b>CAÇADOR</b> — {side}",
+            f"🏹 <b>ST LARGE SPREAD</b> — {side}",
             f"<b>#{html.escape(market.pair)}</b> 2h • {market.exchange} Futuros",
             f"Espaço até a SuperTrend do D: <b>{d['room_pct']:.1f}%</b> ({signal.rr(tp):.1f}R)".replace(".", ","),
             f"Setup no 2h: rompeu a SMA 21 com volume {d['vol_break']:.1f}× a média e confirmou; pullback com volume ".replace(".", ",")
@@ -1541,7 +1541,7 @@ class Notifier:
                      "BREAKEVEN": "⚖️ Saída no zero a zero", "STOP_MOVEL": "🔒 Stop móvel atingido (no lucro)",
                      "TEMPO": "⏱ Encerrado por tempo (feche a posição)"}[event]
             text = f"{label} em <code>{price(level, ref)}</code> ({pct(level, e):+.2f}%)"
-        return (f"<b>CAÇADOR</b> • #{html.escape(trade['pair'])} {trade['direction']} ({trade['exchange']})\n"
+        return (f"<b>ST LARGE SPREAD</b> • #{html.escape(trade['pair'])} {trade['direction']} ({trade['exchange']})\n"
                 f"{text}\n⏰ {self.clock.fmt(ts_ms)}")
 
     def exit_lines(self, shadows):
@@ -1589,7 +1589,7 @@ class Notifier:
                 stats["other"] += 1
         names = {"TP1": "ALVO", "SAIDA": "SAÍDA (rompimento contrário)", "EXPIRADO": "NÃO EXECUTOU",
                  "STOP_MOVEL": "STOP MÓVEL (lucro)", "BREAKEVEN": "ZERO A ZERO"}
-        lines = [f"🏹 <b>CAÇADOR</b> — resumo do dia {day}",
+        lines = [f"🏹 <b>ST LARGE SPREAD</b> — resumo do dia {day}",
                  f"Sinais: {len(trades)} • Alvo: {stats['tp']} • Stop: {stats['stop']} • Stop móvel/zero: "
                  f"{stats['trail']} • Saída antecipada: "
                  f"{stats['exit']} • Não executadas: {stats['expired']} • Em andamento: {stats['running']}", ""]
@@ -1889,7 +1889,7 @@ class Bot:
         due = moment.weekday() == self.cfg.report_weekday and moment.hour >= self.cfg.report_hour_utc
         if not force and (not due or key in self.state.data["reports"]):
             return
-        text = weekly_report(list(self.state.trades.values()), now, "CAÇADOR", self.cfg.risk_usdt)
+        text = weekly_report(list(self.state.trades.values()), now, "ST LARGE SPREAD", self.cfg.risk_usdt)
         since = now - 7 * DAY_MS
         week_shadows = [sh for sh in self.state.data["shadows"] if sh["created_ms"] >= since]
         self.notifier.send(text + "\n\n" + self.notifier.exit_lines(week_shadows))
@@ -1900,7 +1900,7 @@ class Bot:
     def run_forever(self):
         c = self.cfg
         self.notifier.send(
-            "🏹 <b>CAÇADOR online</b> (ex-ST200) — movimentos longos\n"
+            "🏹 <b>ROBÔ ST LARGE SPREAD online</b> (ex-ST200) — movimentos longos\n"
             "Setup do Sniper no 2h (SMA 21 + zona de ouro) • alvo na linha da SuperTrend do diário • só alerta com "
             f"espaço de {c.min_room_pct:g}% e {c.min_rr:g}R ou mais • 24h • só cripto\n"
             f"Risco {c.risk_usdt:g} USDT por operação • stop na entrada em {c.breakeven_r:g}R, depois SuperTrend do 2h"
@@ -1922,7 +1922,7 @@ def main(argv):
     cfg = load_config()
     bot = Bot(cfg)
     if "--test-telegram" in argv:
-        ok = bot.notifier.send("✅ Caçador: teste de conexão com o Telegram.")
+        ok = bot.notifier.send("✅ ST Large Spread: teste de conexão com o Telegram.")
         print("Mensagem enviada" if ok else "Falha no envio")
         return
     if "--report" in argv:

@@ -287,7 +287,7 @@ Ideias e observações juntadas durante a semana. Nada aqui foi implementado ain
   enviar; o relatório compara os três grupos para decidir com números se os filtros ajudam.
 - Instalado no SillyDev (app.py) em 01/12 às 10:37 — "RADAR BTC online" confirmado no Telegram.
 
-## Caçador (03/12) — ex-ST200, movimentos longos
+## Robô ST Large Spread (03/12) — ex-ST200, movimentos longos (nome dado pelo usuário; no começo era "Caçador")
 - Origem: ZEC short 80x (setup Bruno) +65 USDT (~13R): leitura no 2h, entrada depois do pullback, alvo no diário
   ($605; saiu antes em 726). "Spread" = espaço livre entre a entrada e o alvo.
 - Decisões do usuário: transformar o ST200 (mesmo bot, o antigo do Profile); entrada igual à do Sniper, só que no

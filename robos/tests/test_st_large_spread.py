@@ -80,19 +80,19 @@ class ScanTests(unittest.TestCase):
             bot.scan()
             bot.scan()
             self.assertEqual(len(sent), 1)
-            for part in ("🏹 <b>CAÇADOR</b> — 🟢 LONG", "#ABCUSDT</b> 2h", "Espaço até a SuperTrend do D",
+            for part in ("🏹 <b>ST LARGE SPREAD</b> — 🟢 LONG", "#ABCUSDT</b> 2h", "Espaço até a SuperTrend do D",
                          "BUY LIMIT", "linha da SuperTrend do diário", "−5.00 USDT", "Alavancagem máx.",
                          "Posição:", "o stop vai para a entrada"):
                 self.assertIn(part, sent[0])
             trade = next(iter(bot.state.trades.values()))
-            self.assertEqual(trade["setup"], "CACADOR")
+            self.assertEqual(trade["setup"], "LARGE_SPREAD")
             self.assertEqual(trade["valid_until_ms"] - trade["created_ms"], 24 * 3_600_000)
 
 
 class ManagementTests(unittest.TestCase):
     def trade(self, b):
         return {"id": "t", "exchange": "OKX", "symbol": "ABC-USDT-SWAP", "pair": "ABCUSDT", "base": "ABC",
-                "direction": "LONG", "setup": "CACADOR", "order_type": "BUY LIMIT", "fill_side": "below",
+                "direction": "LONG", "setup": "LARGE_SPREAD", "order_type": "BUY LIMIT", "fill_side": "below",
                 "entry": 100.0, "stop": 98.0, "current_stop": 98.0, "tps": [120.0], "score": 60, "created_ms": b,
                 "session_start_ms": b, "valid_until_ms": b + 24 * 3_600_000, "early_fill": False, "risk_usdt": 5.0,
                 "checkpoint_ms": None, "status": "PENDENTE", "result": None, "tp_hits": 0, "filled_ms": None,
@@ -123,7 +123,7 @@ class ManagementTests(unittest.TestCase):
         n = rc.Notifier(rc.Config())
         self.assertIn("Stop móvel atingido", n.event_message(trade, "STOP_MOVEL", line, b))
         self.assertIn("garante", n.event_message(trade, "STOP_SUBIU", line, b))
-        report = rc.weekly_report([trade], b + 3 * q, "CAÇADOR", 5.0)
+        report = rc.weekly_report([trade], b + 3 * q, "ST LARGE SPREAD", 5.0)
         self.assertIn("Alvo x movimento", report)
         self.assertIn("SuperTrend do 2h", report)
 
