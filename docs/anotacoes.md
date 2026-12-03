@@ -287,6 +287,19 @@ Ideias e observações juntadas durante a semana. Nada aqui foi implementado ain
   enviar; o relatório compara os três grupos para decidir com números se os filtros ajudam.
 - Instalado no SillyDev (app.py) em 01/12 às 10:37 — "RADAR BTC online" confirmado no Telegram.
 
+## Caçador (03/12) — ex-ST200, movimentos longos
+- Origem: ZEC short 80x (setup Bruno) +65 USDT (~13R): leitura no 2h, entrada depois do pullback, alvo no diário
+  ($605; saiu antes em 726). "Spread" = espaço livre entre a entrada e o alvo.
+- Decisões do usuário: transformar o ST200 (mesmo bot, o antigo do Profile); entrada igual à do Sniper, só que no
+  2h (limitada na zona 0,5/0,618, stop além do fundo/topo do rompimento, risco 5 USDT); alvo = linha da Pivot
+  SuperTrend do D; filtro de espaço ≥ 4R e ≥ 8%; saída única, stop na entrada em 1,5R e depois na SuperTrend do 2h;
+  aviso de saída se o 2h romper a SMA 21 contra com volume; OKX + MEXC com volume ≥ 10M; alavancagem até 125x.
+- Consequência da regra: a linha do D só fica à frente do preço quando a operação vai contra a tendência do
+  diário (vender esticado acima da linha de compra, comprar esticado abaixo da de venda) — conferir se é isso.
+- Relatório: "Alvo x movimento" (quanto o preço andou a favor, em R, contra o alvo) para calibrar o alvo do D.
+- ST200 original guardado em `robos/arquivo/robo_st200_v1.py` (o Radar BTC continua usando ele). Sem backtest:
+  o ambiente não acessa a OKX.
+
 ## Meta combinada
 Semana positiva em R, escolhendo as ordens por critério (não no olho). Objetivo do usuário: ao menos duas operações
 de sucesso por dia — caminho: descobrir pelos relatórios quais robôs/tipos/notas acertam mais o TP1.

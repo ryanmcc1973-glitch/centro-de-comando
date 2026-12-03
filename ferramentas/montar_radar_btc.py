@@ -2,7 +2,7 @@
 
 Uso (na raiz do projeto):  python3 ferramentas/montar_radar_btc.py
 
-Lê robos/robo_sniper.py e robos/robo_st200.py (arquivos únicos em produção), copia as seções de
+Lê robos/robo_sniper.py e robos/arquivo/robo_st200_v1.py (o ST200 original, guardado em 03/12), copia as seções de
 corretoras, estratégia, acompanhamento, relatório e mensagens, renomeia o que colide entre os dois
 (ex.: Signal -> StSignal no ST200) e acrescenta a configuração e o programa principal do Radar BTC
 (ferramentas/radar_btc_main.py). O resultado não tem tokens: preencha TOKEN/CHAT_ID antes de instalar.
@@ -13,7 +13,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
 SN = (RAIZ / "robos/robo_sniper.py").read_text(encoding="utf-8")
-ST = (RAIZ / "robos/robo_st200.py").read_text(encoding="utf-8")
+ST = (RAIZ / "robos/arquivo/robo_st200_v1.py").read_text(encoding="utf-8")
 MAIN = (RAIZ / "ferramentas/radar_btc_main.py").read_text(encoding="utf-8")
 
 

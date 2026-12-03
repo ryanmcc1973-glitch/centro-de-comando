@@ -6,13 +6,15 @@ Arquivo único por robô, sem os tokens do Telegram (preencha `TELEGRAM_TOKEN`/`
 | Arquivo | Robô | Onde roda | Estado |
 |---|---|---|---|
 | `robo_asia.py` | Robô Ásia (plano 19:00, sessão 21:00–05:00, fecha tudo às 05:00, filtro do BTC, stop máx. 8%) | Wispbyte | `state.json` |
-| `robo_st200.py` | SuperTrend 200 (15m a 6h, entradas no pullback com filtro do tempo maior, stop mín. 1 ATR) | Wispbyte | `state_st200.json` |
+| `robo_st200.py` | **Caçador** (ex-ST200, 03/12): setup do Sniper no 2h, alvo na SuperTrend do diário, só com espaço ≥ 8% e ≥ 4R; stop na entrada em 1,5R e depois na SuperTrend do 2h | Wispbyte | `state_cacador.json` |
 | `iniciar.py` | Liga Ásia, Sniper e ST200 que estiverem na pasta e religa quem cair | Wispbyte | — |
 | `robo_sniper.py` | Sniper — setup Bruno Aguiar (SMA 21 + zona de ouro, 30m) | servidor do Sniper | `state_sniper_bruno.json` |
 | `radar_btc.py` | **Radar BTC** (BTC e SOL no 30m: setups do Sniper e do ST200, cada um conferido pelo outro; ⭐⭐⭐/⭐⭐; barrados só simulados) — instalar como `app.py` | SillyDev | `state_radar_btc.json` |
+| `arquivo/robo_st200_v1.py` | SuperTrend 200 original (SMA 200, 15m a 6h); base do ST200 do Radar BTC | — | — |
 | `arquivo/radar_lista_app.py` | Radar Lista antigo (substituído pelo Radar BTC em 01/12) | — | — |
 
 Risco atual: 5 USDT por operação em todos. Histórico de decisões: `docs/anotacoes.md`.
 
-O Radar BTC é montado com `python3 ferramentas/montar_radar_btc.py` a partir do Sniper e do ST200
-(remonte depois de mudar um deles). Testes: `cd robos && python3 -m unittest tests.test_radar_btc`.
+O Radar BTC é montado com `python3 ferramentas/montar_radar_btc.py` a partir do Sniper e do ST200 original
+(`arquivo/robo_st200_v1.py`; remonte depois de mudar um deles).
+Testes: `cd robos && python3 -m unittest tests.test_radar_btc tests.test_cacador`.

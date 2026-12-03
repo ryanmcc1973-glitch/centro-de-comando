@@ -1,4 +1,4 @@
-"""Liga os robôs (Ásia, Sniper, SuperTrend 200) que estiverem na mesma pasta e religa quem cair.
+"""Liga os robôs (Ásia, Sniper, Caçador/ST200) que estiverem na mesma pasta e religa quem cair.
 
 Coloque este arquivo na mesma pasta dos robôs e use como
 comando de inicialização:  pip install -r requirements.txt && python3 -u iniciar.py
