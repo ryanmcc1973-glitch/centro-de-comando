@@ -305,6 +305,7 @@ Ideias e observações juntadas durante a semana. Nada aqui foi implementado ain
   (30m, 2h, 4h, D; o D obrigatório), comparando o volume das últimas 10 velas a favor × contra. Saída por volume:
   volume contra no 30m e no 2h ao mesmo tempo (vale depois de 1,5R ou de passar do topo do impulso). Relatório
   separa "(a favor do D)" × "(contra o D)" e mostra quanto as a favor andaram e quanto a saída capturou.
+- Instalado na Wispbyte (robo_st200.py, ao lado do Ásia) em 03/12 — "ROBÔ ST LARGE SPREAD online" confirmado.
 - ST200 original guardado em `robos/arquivo/robo_st200_v1.py` (o Radar BTC continua usando ele). Sem backtest:
   o ambiente não acessa a OKX.
 
