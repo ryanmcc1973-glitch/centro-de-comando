@@ -314,6 +314,8 @@ Ideias e observações juntadas durante a semana. Nada aqui foi implementado ain
   também por e-mail, com assunto "[Robôs] <robô>: <1ª linha>". Senha de app do Google digitada pelo usuário no
   topo de cada arquivo (não passa pelo chat nem pelo GitHub). Risco: hospedagem grátis bloquear SMTP (465/587);
   plano B seria uma API de e-mail por HTTPS.
+- 03/12 à noite: os 4 robôs instalados com a senha de app; os 4 e-mails "online" chegaram no Gmail (SMTP liberado
+  na SillyDev e na Wispbyte).
 
 ## Meta combinada
 Semana positiva em R, escolhendo as ordens por critério (não no olho). Objetivo do usuário: ao menos duas operações
