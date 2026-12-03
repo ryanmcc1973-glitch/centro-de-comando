@@ -300,6 +300,11 @@ Ideias e observações juntadas durante a semana. Nada aqui foi implementado ain
 - Consequência da regra: a linha do D só fica à frente do preço quando a operação vai contra a tendência do
   diário (vender esticado acima da linha de compra, comprar esticado abaixo da de venda) — conferir se é isso.
 - Relatório: "Alvo x movimento" (quanto o preço andou a favor, em R, contra o alvo) para calibrar o alvo do D.
+- Mesmo dia (usuário: "volume é um dos mais importantes indicativos"): também alerta A FAVOR do D, sem alvo fixo
+  (o próximo topo/fundo do D só como referência). Nos dois tipos, volume a favor em pelo menos 3 de 4 tempos
+  (30m, 2h, 4h, D; o D obrigatório), comparando o volume das últimas 10 velas a favor × contra. Saída por volume:
+  volume contra no 30m e no 2h ao mesmo tempo (vale depois de 1,5R ou de passar do topo do impulso). Relatório
+  separa "(a favor do D)" × "(contra o D)" e mostra quanto as a favor andaram e quanto a saída capturou.
 - ST200 original guardado em `robos/arquivo/robo_st200_v1.py` (o Radar BTC continua usando ele). Sem backtest:
   o ambiente não acessa a OKX.
 

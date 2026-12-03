@@ -3,12 +3,17 @@
 24h, a cada vela de 2h fechada, varre os futuros USDT-M da OKX e da MEXC e procura o setup do Bruno no 2h:
 rompimento da SMA 21 com volume, confirmação e pullback na zona de ouro (0,5–0,618) com volume secando. A
 ordem é limitada na zona, com o stop além do fundo/topo do rompimento (risco de 5 USDT). O alvo é a linha da
-Pivot SuperTrend (1-2-10) do diário, e o robô só alerta quando há espaço grande até ela (o "spread"):
-pelo menos 4R e 8% de distância. Por isso só aparecem operações na direção da linha do diário (vender
-quando o preço está muito acima da linha de compra do D, comprar quando está muito abaixo da linha de venda).
+Dois tipos de operação, conforme a SuperTrend do diário:
+  • CONTRA o D (volta à linha): alvo na linha da Pivot SuperTrend (1-2-10) do diário, só com espaço grande
+    até ela (o "spread"): pelo menos 4R e 8% de distância.
+  • A FAVOR do D: sem alvo fixo, o preço anda enquanto o volume sustentar (o próximo topo/fundo do D aparece
+    só como referência).
+Nos dois, o volume decide: em cada tempo (30m, 2h, 4h e D) compara o volume das últimas 10 velas a favor da
+operação com o das velas contra; só alerta com volume a favor em pelo menos 3 dos 4 tempos, incluindo o D.
 
-Gestão: saída única no alvo; em 1,5R o stop vai para a entrada e depois acompanha a SuperTrend do 2h; se o
-2h romper a SMA 21 contra, com volume, o robô avisa para sair.
+Gestão: em 1,5R o stop vai para a entrada e depois acompanha a SuperTrend do 2h. O robô avisa para sair quando
+o volume virar contra no 30m e no 2h ao mesmo tempo (depois de 1,5R ou de passar do topo do impulso) ou se o
+2h romper a SMA 21 contra, com volume. Nas operações contra o D, a saída é no alvo.
 
 Uso:
   python robo_st200.py                 # loop contínuo (modo servidor)
@@ -90,6 +95,9 @@ ENTRY_VALID_HOURS = 24
 # Gestão: em quantos R o stop vai para a entrada (depois ele acompanha a SuperTrend do 2h).
 BREAKEVEN_R = 1.5
 
+# Volume: em quantos dos 4 tempos (30m, 2h, 4h, D) o volume precisa estar a favor (o D é obrigatório).
+MIN_VOLUME_FRAMES = 3
+
 
 def load_env_file(path):
     if not path.exists():
@@ -163,6 +171,8 @@ class Config:
     min_rr: float = 4.0
     min_room_pct: float = 8.0      # distância mínima até o alvo (o "spread")
     breakeven_r: float = 1.5       # stop na entrada a partir daqui; depois segue a SuperTrend do 2h
+    min_volume_frames: int = 3     # tempos (de 30m, 2h, 4h, D) com volume a favor; o D é obrigatório
+    volume_window: int = 10        # velas comparadas em cada tempo
     min_score: int = 0             # a nota só informa; o filtro é o espaço até o alvo
 
     # Controle
@@ -212,6 +222,8 @@ def load_config():
         min_rr=_float("MIN_RR", MIN_RR),
         min_room_pct=_float("MIN_ROOM_PCT", MIN_ROOM_PCT),
         breakeven_r=_float("BREAKEVEN_R", BREAKEVEN_R),
+        min_volume_frames=max(1, min(4, _int("MIN_VOLUME_FRAMES", MIN_VOLUME_FRAMES))),
+        volume_window=max(3, _int("VOLUME_WINDOW", 10)),
         min_score=_int("MIN_SCORE", 0),
         entry_valid_hours=max(1, _int("ENTRY_VALID_HOURS", ENTRY_VALID_HOURS)),
         fill_tolerance_pct=max(0.0, _float("FILL_TOLERANCE_PCT", 0.15)),
@@ -858,29 +870,62 @@ def trigger(c30, cfg, why=None):
     return s, entry, stop, fib
 
 
-def daily_target(d1, direction, entry, impulse_end):
-    """Alvo na linha da SuperTrend do diário, à frente da entrada e além do fim do impulso do 2h.
+VOLUME_TFS = ("30m", "2h", "4h", "1d")
 
-    Na venda, a linha de compra do D abaixo do preço (tendência do D de alta); na compra, a linha de venda
-    acima (tendência do D de baixa). Devolve (preço, None) ou (None, motivo).
+
+def volume_favors(candles, direction, n=10):
+    """Nas últimas n velas, as velas a favor da operação têm mais volume que as contra? None sem dados."""
+    rows = candles[-n:] if candles else []
+    if len(rows) < n:
+        return None
+    up = sum(c[V] for c in rows if c[C] > c[O])
+    down = sum(c[V] for c in rows if c[C] < c[O])
+    return up > down if direction == "LONG" else down > up
+
+
+def volume_panel(frames, direction, n=10):
+    """{tempo: True/False/None} do volume a favor em 30m, 2h, 4h e D."""
+    return {tf: volume_favors(frames.get(tf), direction, n) for tf in VOLUME_TFS}
+
+
+def volume_text(panel):
+    names = {"1d": "D"}
+    return " • ".join(f"{names.get(tf, tf)} {'✅' if v else '⚠️' if v is False else '–'}" for tf, v in panel.items())
+
+
+def contra_target(d1, direction, entry, impulse_end):
+    """Operação contra o D: alvo na linha da SuperTrend do diário, à frente da entrada e além do impulso do 2h.
+
+    Devolve (preço, None) ou (None, motivo).
     """
-    trend, line = st_line(d1)
+    _, line = st_line(d1)
+    sign = 1 if direction == "LONG" else -1
     if line is None:
         return None, "sem SuperTrend do diário"
-    want = 1 if direction == "SHORT" else -1
-    if trend != want:
-        side = "abaixo" if direction == "LONG" else "acima"
-        return None, f"a linha da SuperTrend do D está {side} do preço (operação a favor do diário, sem alvo)"
-    sign = 1 if direction == "LONG" else -1
     if sign * (line - entry) <= 0 or sign * (line - impulse_end) <= 0:
         return None, "o preço já chegou na linha da SuperTrend do D (sem espaço)"
     return line, None
 
 
-def build_signal(c2h, htf, cfg, why=None):
-    """Monta o sinal a partir do gatilho do 2h, com alvo na SuperTrend do diário.
+def favor_reference(d1, direction, entry, impulse_end):
+    """Operação a favor do D: o próximo topo do diário além da entrada e do impulso (na venda, o fundo).
 
-    htf: {"4h": velas, "1d": velas} (o diário é obrigatório: dá o alvo).
+    Só referência (a operação não tem alvo fixo). Devolve o preço ou None (máxima/mínima superada).
+    """
+    short = direction == "SHORT"
+    space = mirror(d1) if short else d1
+    e, top = (-entry, -impulse_end) if short else (entry, impulse_end)
+    above = sorted(x for x in swing_highs(space) if x > e and x > top)
+    if not above:
+        return None
+    return -above[0] if short else above[0]
+
+
+def build_signal(c2h, htf, cfg, why=None):
+    """Monta o sinal a partir do gatilho do 2h.
+
+    htf: {"30m": velas, "4h": velas, "1d": velas} (o diário é obrigatório). Contra a SuperTrend do D: alvo na
+    linha do D, com filtro de espaço. A favor: sem alvo fixo. Nos dois, volume a favor em 3 dos 4 tempos (com o D).
     """
     note = why.append if why is not None else (lambda _: None)
     trig = trigger(c2h, cfg, why)
@@ -892,17 +937,36 @@ def build_signal(c2h, htf, cfg, why=None):
         return None
     s, entry, stop, fib = trig
     direction = s.direction
+    sign = 1 if direction == "LONG" else -1
     risk = abs(entry - stop)
-    target, reason = daily_target(d1, direction, entry, s.end)
-    if target is None:
-        note(f"{direction}: {reason}")
+    trend, _ = st_line(d1)
+    if not trend:
+        note(f"{direction}: sem SuperTrend do diário")
         return None
-    rr = abs(target - entry) / risk
-    room = abs(target - entry) / abs(entry) * 100
-    if rr < cfg.min_rr or room < cfg.min_room_pct:
-        note(f"{direction}: espaço até a SuperTrend do D de {room:.1f}% e {rr:.1f}R "
-             f"(precisa {cfg.min_room_pct:g}% e {cfg.min_rr:g}R)")
+    mode = "FAVOR" if trend == sign else "CONTRA"
+
+    panel = volume_panel({"30m": htf.get("30m"), "2h": c2h, "4h": htf.get("4h"), "1d": d1}, direction,
+                         cfg.volume_window)
+    if sum(v is True for v in panel.values()) < cfg.min_volume_frames or panel["1d"] is not True:
+        note(f"{direction}: volume a favor só em {sum(v is True for v in panel.values())}/4 tempos "
+             f"({volume_text(panel)}; precisa {cfg.min_volume_frames} com o D)")
         return None
+
+    if mode == "CONTRA":
+        target, reason = contra_target(d1, direction, entry, s.end)
+        if target is None:
+            note(f"{direction}: {reason}")
+            return None
+        rr = abs(target - entry) / risk
+        room = abs(target - entry) / abs(entry) * 100
+        if rr < cfg.min_rr or room < cfg.min_room_pct:
+            note(f"{direction}: espaço até a SuperTrend do D de {room:.1f}% e {rr:.1f}R "
+                 f"(precisa {cfg.min_room_pct:g}% e {cfg.min_rr:g}R)")
+            return None
+        tps, label, reference = [target], "linha da SuperTrend do diário", None
+    else:
+        tps, label, rr, room = [], "sem alvo fixo (segue o volume)", 0.0, None
+        reference = favor_reference(d1, direction, entry, s.end)
 
     frames = {tf: active_setup(htf[tf], cfg.htf_window, cfg.vol_mult) if htf.get(tf) else None
               for tf in ("4h", "1d")}
@@ -920,14 +984,14 @@ def build_signal(c2h, htf, cfg, why=None):
         score += 5
     if s.vol_break >= 1.5:
         score += 5
-    if rr >= 6:
+    if rr >= 6 or all(v is True for v in panel.values()):
         score += 10
     st = {tf: pivot_supertrend(cs)[-1] if cs else 0
-          for tf, cs in (("2h", c2h), ("4h", htf.get("4h")), ("1d", d1))}
-    signal = Signal(direction, entry, stop, [target], c2h[-1][C], c2h[-1][T], setup="LARGE_SPREAD", score=score)
+          for tf, cs in (("30m", htf.get("30m")), ("2h", c2h), ("4h", htf.get("4h")), ("1d", d1))}
+    signal = Signal(direction, entry, stop, tps, c2h[-1][C], c2h[-1][T], setup="LARGE_SPREAD", score=score)
     signal.details = {"fib": fib, "start": s.start, "end": s.end, "vol_break": s.vol_break,
-                      "vol_ratio": s.vol_ratio, "breakout_ms": s.breakout_ms,
-                      "target_label": "linha da SuperTrend do diário", "room_pct": room,
+                      "vol_ratio": s.vol_ratio, "breakout_ms": s.breakout_ms, "mode": mode,
+                      "target_label": label, "room_pct": room, "reference": reference, "volume": panel,
                       "frames": {tf: (f.direction, f.phase) if f else None for tf, f in frames.items()},
                       "st": st, "notes": []}
     return signal
@@ -1101,7 +1165,7 @@ def advance(trade, candles, track_hours, move_stop_to_entry=True):
             events.append(("TP", tp, close_ts))
             if trade["tp_hits"] == 1 and move_stop_to_entry:
                 trade["current_stop"] = trade["entry"]
-        if trade["tp_hits"] == len(trade["tps"]):
+        if trade["tps"] and trade["tp_hits"] == len(trade["tps"]):
             _close(trade, f"TP{trade['tp_hits']}", trade["tps"][-1])
             break
         arm = trade.get("arm_level")
@@ -1167,6 +1231,24 @@ def trail_stop(trade, c2h, breakeven_r):
     return [("STOP_SUBIU", line, ts)]
 
 
+def exit_on_volume(trade, c30, c2h, n=10):
+    """Saída quando o volume vira contra no 30m e no 2h ao mesmo tempo.
+
+    Só vale depois de 1,5R (stop na entrada) ou de o preço passar do topo do impulso: antes disso quem protege
+    é o stop. Confere uma vez por vela de 30m. Devolve [("SAIDA_VOLUME", preço, ts)] ou [].
+    """
+    if trade["status"] != "ATIVO" or not (trade.get("breakeven_ms") or trade.get("armed_ms")) or not c30:
+        return []
+    ts = c30[-1][T] + 30 * 60_000
+    if ts <= trade.get("volume_checked_ms", 0):
+        return []
+    trade["volume_checked_ms"] = ts
+    if volume_favors(c30, trade["direction"], n) is False and volume_favors(c2h, trade["direction"], n) is False:
+        _close(trade, "SAIDA", c30[-1][C])
+        return [("SAIDA_VOLUME", c30[-1][C], ts)]
+    return []
+
+
 def new_shadow(trade, exit_ms, track_hours):
     """Depois de uma saída antecipada, segue o preço para saber o que teria acontecido segurando."""
     sign = 1 if trade["direction"] == "LONG" else -1
@@ -1213,7 +1295,7 @@ def _parts(t):
     entry, risk = t["entry"], abs(t["entry"] - t["stop"])
     sign = 1 if t["direction"] == "LONG" else -1
     rr = [sign * (tp - entry) / risk for tp in t["tps"]]
-    return entry, risk, sign, rr, 1 / len(rr)
+    return entry, risk, sign, rr, 1 / len(rr) if rr else 1.0
 
 
 def realized_r(t):
@@ -1311,17 +1393,37 @@ def weekly_report(trades, now_ms, title, risk_usdt, checkpoint_label=None):
             lines += ["", f"🔁 Fechando tudo {checkpoint_label}: {sum(alt):+.1f}R "
                           f"(acerto {sum(r > 0 for r in alt) / len(alt) * 100:.0f}%) contra {total:+.1f}R segurando"]
     lines += mfe_lines(closed)
-    lines += ["", "<i>Gestão simulada: saída única no alvo; stop na entrada em 1,5R e depois na SuperTrend do 2h; "
-                  "sem taxas.</i>"]
+    lines += favor_lines(closed)
+    lines += ["", "<i>Gestão simulada: stop na entrada em 1,5R e depois na SuperTrend do 2h; contra o D, saída no "
+                  "alvo; a favor, saída no aviso de volume ou no stop móvel; sem taxas.</i>"]
     return "\n".join(lines)
 
 
-def mfe_lines(closed):
-    """Até onde o preço foi a favor (em R) comparado com o alvo: o alvo do diário está curto ou longe?"""
+def favor_lines(closed):
+    """Operações a favor do D (sem alvo): quanto andaram e quanto a saída capturou."""
     rows = []
     for t, r in closed:
         risk = abs(t["entry"] - t["stop"])
-        if not risk or "best" not in t:
+        if not risk or "best" not in t or t.get("tps"):
+            continue
+        sign = 1 if t["direction"] == "LONG" else -1
+        rows.append((sign * (t["best"] - t["entry"]) / risk, r))
+    if not rows:
+        return []
+    mfe = sum(x[0] for x in rows) / len(rows)
+    got = sum(x[1] for x in rows) / len(rows)
+    return [f"🌊 <b>A favor do D</b>: andou em média {mfe:.1f}R a favor • a saída capturou {got:+.1f}R por operação"]
+
+
+def mfe_lines(closed):
+    """Até onde o preço foi a favor (em R) comparado com o alvo: o alvo do diário está curto ou longe?
+
+    Só as operações contra o D (as a favor não têm alvo fixo).
+    """
+    rows = []
+    for t, r in closed:
+        risk = abs(t["entry"] - t["stop"])
+        if not risk or "best" not in t or not t.get("tps"):
             continue
         sign = 1 if t["direction"] == "LONG" else -1
         rows.append((sign * (t["best"] - t["entry"]) / risk, sign * (t["tps"][0] - t["entry"]) / risk, r))
@@ -1460,16 +1562,29 @@ class Notifier:
         side = "🟢 LONG" if long else "🔴 SHORT"
         lev = suggested_leverage(signal, self.cfg.max_leverage)
         risk = self.cfg.risk_usdt
-        tp = signal.tps[0]
+        favor = d.get("mode") == "FAVOR"
+        tp = signal.tps[0] if signal.tps else None
         fib = f"{d['fib']:.3f}".rstrip("0").replace(".", ",")
         top = "topo" if long else "fundo"
         st = " ".join(f"{'D' if tf == '1d' else tf} {'↑' if v > 0 else '↓' if v < 0 else '–'}" for tf, v in d["st"].items())
-        gain = f" • +{usdt(risk * signal.rr(tp))} USDT" if risk else ""
         be = e + (1 if long else -1) * self.cfg.breakeven_r * signal.risk
+        if favor:
+            ref_px = d.get("reference")
+            ref_txt = (f" • referência: {top} do D em <code>{price(ref_px, e)}</code> ({pct(ref_px, e):+.2f}% • "
+                       f"{abs(ref_px - e) / signal.risk:.1f}R)" if ref_px else f" • {top} do D já superado (sem referência)")
+            mode_line = "🌊 <b>A favor do diário</b>: sem alvo fixo, segue o volume"
+            target_line = f"✅ <b>Alvo:</b> sem alvo fixo — segue o volume{ref_txt}"
+        else:
+            gain = f" • +{usdt(risk * signal.rr(tp))} USDT" if risk else ""
+            mode_line = (f"↩️ <b>Contra o diário</b> (volta à linha): espaço até a SuperTrend do D "
+                         f"<b>{d['room_pct']:.1f}%</b> ({signal.rr(tp):.1f}R)").replace(".", ",")
+            target_line = (f"✅ <b>Alvo:</b> <code>{price(tp, e)}</code> ({pct(tp, e):+.2f}% • {signal.rr(tp):.1f}R{gain}) — "
+                           f"{d['target_label']}")
         lines = [
             f"🏹 <b>ST LARGE SPREAD</b> — {side}",
             f"<b>#{html.escape(market.pair)}</b> 2h • {market.exchange} Futuros",
-            f"Espaço até a SuperTrend do D: <b>{d['room_pct']:.1f}%</b> ({signal.rr(tp):.1f}R)".replace(".", ","),
+            mode_line,
+            f"📊 <b>Volume a favor</b> (últimas {self.cfg.volume_window} velas): {volume_text(d['volume'])}",
             f"Setup no 2h: rompeu a SMA 21 com volume {d['vol_break']:.1f}× a média e confirmou; pullback com volume ".replace(".", ",")
             + f"secando ({d['vol_ratio']:.2f}× o do impulso)".replace(".", ","),
             f"⏰ {self.clock.fmt(signal.candle_time_ms + 2 * HOUR_MS)}",
@@ -1477,8 +1592,7 @@ class Notifier:
             f"📌 <b>Ordem: {signal.order_type}</b> em <code>{price(e, ref)}</code> (Fibo {fib} do 2h)",
             f"🛑 <b>Stop:</b> <code>{price(signal.stop, ref)}</code> ({pct(signal.stop, e):+.2f}%, {'abaixo do fundo' if long else 'acima do topo'} do rompimento"
             + (f" • −{usdt(risk)} USDT)" if risk else ")"),
-            f"✅ <b>Alvo:</b> <code>{price(tp, ref)}</code> ({pct(tp, e):+.2f}% • {signal.rr(tp):.1f}R{gain}) — "
-            f"{d['target_label']}",
+            target_line,
             *mexc_line(e, signal.stop, signal.tps),
             f"⚙️ <b>Alavancagem máx.:</b> {lev}x (isolada; acima disso a liquidação chega antes do stop; "
             "se a corretora permitir menos para o par, use o máximo dela)",
@@ -1493,9 +1607,10 @@ class Notifier:
             "",
             f"⌛ Cancelar se não executar até {self.clock.fmt(valid_until_ms)} ou se o preço passar do {top} "
             f"<code>{price(d['end'], ref)}</code> antes.",
-            f"🛡 Gestão: saída única no alvo. Em <code>{price(be, ref)}</code> ({self.cfg.breakeven_r:g}R) o stop vai para a "
-            "entrada; depois acompanha a SuperTrend do 2h (o robô avisa cada ajuste). Se o 2h romper a SMA 21 contra, "
-            "com volume, o robô avisa para sair.",
+            f"🛡 Gestão: {'sem alvo' if favor else 'saída no alvo'}. Em <code>{price(be, ref)}</code> "
+            f"({self.cfg.breakeven_r:g}R) o stop vai para a entrada; depois acompanha a SuperTrend do 2h (o robô avisa "
+            "cada ajuste). O robô avisa para sair se o volume virar contra no 30m e no 2h ou se o 2h romper a SMA 21 "
+            "contra, com volume.",
             "<i>Alerta informativo, não é recomendação de investimento.</i>",
         ]
         return "\n".join(lines)
@@ -1526,6 +1641,9 @@ class Notifier:
                     f"Cancele a {trade['order_type']} em <code>{price(e, ref)}</code>.") + manage
         elif event == "SAIDA":
             text = (f"🔁 <b>Rompimento contrário no 2h: saia a mercado</b> (~<code>{price(level, ref)}</code>, "
+                    f"{pct(level, e):+.2f}%)")
+        elif event == "SAIDA_VOLUME":
+            text = (f"📉 <b>Volume virou contra no 30m e no 2h: saia a mercado</b> (~<code>{price(level, ref)}</code>, "
                     f"{pct(level, e):+.2f}%)")
         elif event == "STOP_ENTRADA":
             text = (f"🛡 Andou {self.cfg.breakeven_r:g}R a favor: <b>suba o stop para a entrada</b> "
@@ -1587,7 +1705,7 @@ class Notifier:
                 stats["expired"] += 1
             else:
                 stats["other"] += 1
-        names = {"TP1": "ALVO", "SAIDA": "SAÍDA (rompimento contrário)", "EXPIRADO": "NÃO EXECUTOU",
+        names = {"TP1": "ALVO", "SAIDA": "SAÍDA (aviso do robô)", "EXPIRADO": "NÃO EXECUTOU",
                  "STOP_MOVEL": "STOP MÓVEL (lucro)", "BREAKEVEN": "ZERO A ZERO"}
         lines = [f"🏹 <b>ST LARGE SPREAD</b> — resumo do dia {day}",
                  f"Sinais: {len(trades)} • Alvo: {stats['tp']} • Stop: {stats['stop']} • Stop móvel/zero: "
@@ -1606,7 +1724,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 log = logging.getLogger("robo_st200")
 
 TF_MS = 2 * HOUR_MS  # tempo do gatilho
-HTF_LIMITS = {"4h": 150, "1d": 150}
+HTF_LIMITS = {"30m": 60, "4h": 150, "1d": 150}
 
 
 def now_ms():
@@ -1735,7 +1853,7 @@ class Bot:
             if trigger(c30, self.cfg, why) is None:
                 explain(why[-1] if why else "sem gatilho")
                 return None
-            htf = {tf: self.htf_candles(market, tf, now) for tf in ("4h", "1d")}
+            htf = {tf: self.htf_candles(market, tf, now) for tf in ("30m", "4h", "1d")}
             if len(htf["1d"]) < self.cfg.min_days_listed:
                 return None  # listada há pouco tempo
             why = [] if watch else None
@@ -1785,6 +1903,9 @@ class Bot:
                     trade = new_trade(market, signal, key, created, created, valid_until, self.cfg.risk_usdt)
                     trade["cancel_level"] = trade["arm_level"] = signal.details["end"]
                     trade["fill_tolerance"] = self.cfg.fill_tolerance_pct / 100
+                    trade["mode"] = signal.details["mode"]
+                    trade["order_type"] = (f"{signal.order_type} "
+                                           f"({'a favor do D' if trade['mode'] == 'FAVOR' else 'contra o D'})")
                     self.state.add(trade)
                     self.state.data["setups"] = (self.state.data["setups"] + [setup_id(market, signal)])[-500:]
         self.state.save()
@@ -1837,6 +1958,10 @@ class Bot:
                     events += trail_stop(trade, c2h, self.cfg.breakeven_r)
                     if trade.get("armed_ms"):
                         events += exit_on_contrary(trade, c2h, TF_MS)
+                    if trade["status"] == "ATIVO":
+                        c30 = closed_only(self.exchanges[ref.exchange].candles(ref.symbol, 30, "30m"), now,
+                                          INTERVALS["30m"])
+                        events += exit_on_volume(trade, c30, c2h, self.cfg.volume_window)
                 except Exception as exc:
                     log.warning("%s %s: sem velas de 2h para a gestão (%s)", ref.exchange, ref.symbol, exc)
             for event, level, ts in events:
@@ -1844,7 +1969,7 @@ class Bot:
             if events and trade["status"] == "ENCERRADO":
                 self._record(trade)
             for event, level, ts in events:
-                if event == "SAIDA":
+                if event in ("SAIDA", "SAIDA_VOLUME") and trade.get("tps"):
                     self.state.data["shadows"] = (self.state.data["shadows"]
                                                   + [new_shadow(trade, ts, self.cfg.track_hours)])[-300:]
         if errors:
@@ -1901,8 +2026,9 @@ class Bot:
         c = self.cfg
         self.notifier.send(
             "🏹 <b>ROBÔ ST LARGE SPREAD online</b> (ex-ST200) — movimentos longos\n"
-            "Setup do Sniper no 2h (SMA 21 + zona de ouro) • alvo na linha da SuperTrend do diário • só alerta com "
-            f"espaço de {c.min_room_pct:g}% e {c.min_rr:g}R ou mais • 24h • só cripto\n"
+            "Setup do Sniper no 2h (SMA 21 + zona de ouro) • 📊 volume a favor em 3 de 4 tempos (30m/2h/4h/D, com o D)\n"
+            f"↩️ Contra o D: alvo na linha da SuperTrend do D, com espaço de {c.min_room_pct:g}% e {c.min_rr:g}R ou mais • "
+            "🌊 A favor do D: sem alvo fixo, segue o volume • 24h • só cripto\n"
             f"Risco {c.risk_usdt:g} USDT por operação • stop na entrada em {c.breakeven_r:g}R, depois SuperTrend do 2h"
         )
         if c.scan_now_on_start:
