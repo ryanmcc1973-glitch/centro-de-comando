@@ -175,6 +175,8 @@ class Config:
     dry_max: float = 0.7           # volume do pullback <= 70% do volume do impulso
     dry_strong: float = 0.5        # secando forte (<= 50%): ordem no 0,5; senão no 0,618
     pull_peak_max: float = 0.5     # maior vela do pullback < 50% da maior vela do impulso
+    breakout_grace: int = 3        # 04/12: volume do rompimento pode chegar até 3 velas depois do cruzamento
+    pullback_volume: bool = True   # 04/12: média do recuo pode passar de 70% da do impulso (travas por vela continuam)
     stop_buffer_atr: float = 0.2   # folga do stop além do 0,786
     min_stop_pct: float = 0.5
     max_stop_pct: float = 8.0
@@ -226,6 +228,8 @@ def load_config():
         dry_max=_float("DRY_MAX", 0.7),
         dry_strong=_float("DRY_STRONG", 0.5),
         pull_peak_max=_float("PULL_PEAK_MAX", 0.5),
+        breakout_grace=max(0, _int("BREAKOUT_GRACE", 3)),
+        pullback_volume=_bool("PULLBACK_VOLUME", True),
         stop_buffer_atr=_float("STOP_BUFFER_ATR", 0.2),
         min_stop_pct=_float("MIN_STOP_PCT", 0.5),
         max_stop_pct=_float("MAX_STOP_PCT", 8.0),
@@ -694,15 +698,26 @@ class Setup:
         return self.end - r * (self.end - self.start)
 
 
-def _breakout(cs, s21, vma, window, vol_mult):
-    """Último rompimento confirmado (no espaço de compra) nas últimas `window` velas; índice ou None."""
+def _breakout(cs, s21, vma, window, vol_mult, grace=0):
+    """Último rompimento confirmado (no espaço de compra) nas últimas `window` velas; índice ou None.
+
+    Clássico: a vela que cruza a SMA 21 e a seguinte fecham acima dela, as duas com volume na linha azul ou acima.
+    Regra de 04/12 (grace > 0): as duas primeiras velas fecham acima da SMA 21 e o volume na linha azul pode
+    chegar até `grace` velas depois do cruzamento, desde que nenhuma vela feche de volta abaixo da SMA 21 antes.
+    """
     k = len(cs) - 1
     for b in range(k - 1, max(k - window, 21), -1):
         if None in (s21[b], s21[b - 1], s21[b + 1], vma[b], vma[b + 1]) or vma[b] <= 0:
             continue
-        if (cs[b][C] > s21[b] and cs[b - 1][C] <= s21[b - 1] and cs[b][V] >= vol_mult * vma[b]
-                and cs[b + 1][C] > s21[b + 1] and cs[b + 1][V] >= vol_mult * vma[b + 1]):
+        if not (cs[b][C] > s21[b] and cs[b - 1][C] <= s21[b - 1] and cs[b + 1][C] > s21[b + 1]):
+            continue
+        if cs[b][V] >= vol_mult * vma[b] and cs[b + 1][V] >= vol_mult * vma[b + 1]:
             return b
+        for j in range(b, min(b + grace, k - 1) + 1):
+            if s21[j] is None or vma[j] is None or cs[j][C] <= s21[j]:
+                break
+            if cs[j][V] >= vol_mult * vma[j]:
+                return b
     return None
 
 
@@ -737,7 +752,7 @@ def _to_short(s):
     return s
 
 
-def active_setup(candles, window=60, vol_mult=1.0):
+def active_setup(candles, window=60, vol_mult=1.0, grace=0):
     """Setup ativo do tempo gráfico: o último rompimento confirmado em qualquer sentido (ou None)."""
     if len(candles) < 30:
         return None
@@ -745,7 +760,7 @@ def active_setup(candles, window=60, vol_mult=1.0):
     for space, short in ((candles, False), (mirror(candles), True)):
         closes = [c[C] for c in space]
         s21, vma = sma(closes, 21), sma([c[V] for c in space], 20)
-        b = _breakout(space, s21, vma, window, vol_mult)
+        b = _breakout(space, s21, vma, window, vol_mult, grace)
         if b is not None:
             found.append((b, space, s21, vma, short))
     if not found:
@@ -822,7 +837,7 @@ def trigger(c30, cfg, why=None):
     """Gatilho no 2h: setup ativo confirmado, pullback começando com volume secando e a zona ainda
     não alcançada. Devolve (Setup, entrada, stop, fib da entrada) ou None."""
     note = why.append if why is not None else (lambda _: None)
-    s = active_setup(c30, cfg.trigger_window, cfg.vol_mult)
+    s = active_setup(c30, cfg.trigger_window, cfg.vol_mult, cfg.breakout_grace)
     if s is None:
         if why is not None:
             note(_why_no_setup(c30, cfg))
@@ -843,9 +858,17 @@ def trigger(c30, cfg, why=None):
     if not a or vma[k] is None:
         note(f"{tag}: dados insuficientes")
         return None
+    novo = []  # regras de 04/12 usadas neste sinal (o relatório compara com as clássicas)
+    if not (cs[s.b][V] >= cfg.vol_mult * vma[s.b] and cs[s.b + 1][V] >= cfg.vol_mult * vma[s.b + 1]):
+        novo.append("rompimento com volume atrasado")
     if s.vol_ratio > cfg.dry_max:
-        note(f"{tag}: volume médio do recuo {s.vol_ratio:.2f}× o do impulso (máx. {cfg.dry_max:g})")
-        return None
+        # Regra de 04/12 (pullback_volume): a média do recuo pode passar da média do impulso, que fica diluída
+        # quando o rompimento foi lento e o volume só veio depois. As travas por vela (abaixo) continuam.
+        if not cfg.pullback_volume:
+            note(f"{tag}: volume médio do recuo {s.vol_ratio:.2f}× o do impulso (máx. {cfg.dry_max:g})")
+            return None
+        novo.append("pullback com volume")
+    s.novo = novo
     if cs[k][V] >= vma[k]:
         note(f"{tag}: última vela com volume {cs[k][V] / vma[k]:.2f}× a linha azul (precisa ficar abaixo)")
         return None  # volume do pullback não está secando
@@ -978,7 +1001,7 @@ def build_signal(c2h, htf, cfg, why=None):
         tps, label, rr, room = [], "sem alvo fixo (segue o volume)", 0.0, None
         reference = favor_reference(d1, direction, entry, s.end)
 
-    frames = {tf: active_setup(htf[tf], cfg.htf_window, cfg.vol_mult) if htf.get(tf) else None
+    frames = {tf: active_setup(htf[tf], cfg.htf_window, cfg.vol_mult, cfg.breakout_grace) if htf.get(tf) else None
               for tf in ("4h", "1d")}
     f4 = frames["4h"]
     if f4 is not None and f4.direction == direction and f4.phase == "INVALIDADO":
@@ -1000,7 +1023,7 @@ def build_signal(c2h, htf, cfg, why=None):
           for tf, cs in (("30m", htf.get("30m")), ("2h", c2h), ("4h", htf.get("4h")), ("1d", d1))}
     signal = Signal(direction, entry, stop, tps, c2h[-1][C], c2h[-1][T], setup="LARGE_SPREAD", score=score)
     signal.details = {"fib": fib, "start": s.start, "end": s.end, "vol_break": s.vol_break,
-                      "vol_ratio": s.vol_ratio, "breakout_ms": s.breakout_ms, "mode": mode,
+                      "vol_ratio": s.vol_ratio, "breakout_ms": s.breakout_ms, "novo": s.novo, "mode": mode,
                       "target_label": label, "room_pct": room, "reference": reference, "volume": panel,
                       "frames": {tf: (f.direction, f.phase) if f else None for tf, f in frames.items()},
                       "st": st, "notes": []}
@@ -1404,9 +1427,21 @@ def weekly_report(trades, now_ms, title, risk_usdt, checkpoint_label=None):
                           f"(acerto {sum(r > 0 for r in alt) / len(alt) * 100:.0f}%) contra {total:+.1f}R segurando"]
     lines += mfe_lines(closed)
     lines += favor_lines(closed)
+    lines += novo_lines(closed)
     lines += ["", "<i>Gestão simulada: stop na entrada em 1,5R e depois na SuperTrend do 2h; contra o D, saída no "
                   "alvo; a favor, saída no aviso de volume ou no stop móvel; sem taxas.</i>"]
     return "\n".join(lines)
+
+
+def novo_lines(closed):
+    """Regras de volume de 04/12 contra o setup clássico: as novas estão ajudando?"""
+    groups = {"🆕 Regras novas de volume": [], "Setup clássico": []}
+    for t, r in closed:
+        if "novo" in t:  # só as operações registradas depois de 04/12
+            groups["🆕 Regras novas de volume" if t["novo"] else "Setup clássico"].append(r)
+    if not any(groups.values()):
+        return []
+    return ["", "<b>Volume: regras de 04/12</b>"] + [_line(k, v) for k, v in groups.items() if v]
 
 
 def favor_lines(closed):
@@ -1631,8 +1666,7 @@ class Notifier:
             f"<b>#{html.escape(market.pair)}</b> 2h • {market.exchange} Futuros",
             mode_line,
             f"📊 <b>Volume a favor</b> (últimas {self.cfg.volume_window} velas): {volume_text(d['volume'])}",
-            f"Setup no 2h: rompeu a SMA 21 com volume {d['vol_break']:.1f}× a média e confirmou; pullback com volume ".replace(".", ",")
-            + f"secando ({d['vol_ratio']:.2f}× o do impulso)".replace(".", ","),
+            self.setup_line(d),
             f"⏰ {self.clock.fmt(signal.candle_time_ms + 2 * HOUR_MS)}",
             "",
             f"📌 <b>Ordem: {signal.order_type}</b> em <code>{price(e, ref)}</code> (Fibo {fib} do 2h)",
@@ -1660,6 +1694,20 @@ class Notifier:
             "<i>Alerta informativo, não é recomendação de investimento.</i>",
         ]
         return "\n".join(lines)
+
+    @staticmethod
+    def setup_line(d):
+        """Linha do setup; diz quando o sinal só passou pelas regras de volume de 04/12."""
+        novo = d.get("novo") or []
+        if "rompimento com volume atrasado" in novo:
+            rompeu = "rompeu a SMA 21, o volume veio nas velas seguintes"
+        else:
+            rompeu = f"rompeu a SMA 21 com volume {d['vol_break']:.1f}× a média"
+        recuo = "com volume" if "pullback com volume" in novo else "com volume secando"
+        txt = f"Setup no 2h: {rompeu} e confirmou; pullback {recuo} ({d['vol_ratio']:.2f}× o do impulso)".replace(".", ",")
+        if novo:
+            txt += "\n🆕 <b>Regra nova (04/12):</b> " + " e ".join(novo)
+        return txt
 
     def position_lines(self, market, signal, lev):
         """Tamanho da posição e margem para arriscar RISK_USDT no stop."""
@@ -1950,6 +1998,7 @@ class Bot:
                     trade["cancel_level"] = trade["arm_level"] = signal.details["end"]
                     trade["fill_tolerance"] = self.cfg.fill_tolerance_pct / 100
                     trade["mode"] = signal.details["mode"]
+                    trade["novo"] = signal.details.get("novo") or []
                     trade["order_type"] = (f"{signal.order_type} "
                                            f"({'a favor do D' if trade['mode'] == 'FAVOR' else 'contra o D'})")
                     self.state.add(trade)

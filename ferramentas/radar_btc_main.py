@@ -117,6 +117,9 @@ class SniperCfg:
     min_stop_pct: float = 0.5
     max_stop_pct: float = 8.0
     min_rr: float = MIN_RR
+    # Regras de volume de 04/12 (só no Radar BTC e no ST Large Spread; o robô Sniper segue o clássico)
+    breakout_grace: int = 3        # o volume do rompimento pode chegar até 3 velas depois do cruzamento
+    pullback_volume: bool = True   # a média do recuo pode passar de 70% da do impulso (travas por vela continuam)
 
 
 @dataclass
@@ -193,6 +196,21 @@ def quality_lines(trades, since):
     for label, rs in groups.items():
         lines.append(_line(label, rs) if rs else f"{label}: nenhuma encerrada")
     return "\n".join(lines)
+
+
+def novo_lines(trades, since):
+    """Sniper do Radar: regras de volume de 04/12 contra o setup clássico (enviados e barrados)."""
+    groups = {"🆕 Regras novas de volume": [], "Setup clássico": []}
+    for t in trades:
+        if t["created_ms"] < since or t.get("robot") != "SNIPER" or "novo" not in t:
+            continue
+        r = realized_r(t)
+        if r is not None:
+            groups["🆕 Regras novas de volume" if t["novo"] else "Setup clássico"].append(r)
+    if not any(groups.values()):
+        return ""
+    return "\n".join(["<b>Volume: regras de 04/12</b> (Sniper do Radar)"]
+                     + [_line(k, v) for k, v in groups.items() if v])
 
 
 class Bot:
@@ -370,6 +388,8 @@ class Bot:
             return
         text = self.with_quality(self.notifier.signal_message(market, sn, valid_until), stars, "SNIPER")
         text += self.extra_lines(base, sn.direction, "ST200")
+        if sn.details.get("novo"):
+            text += "\n\n🆕 <b>Regra nova de volume (04/12):</b> " + " e ".join(sn.details["novo"])
         log.info("SNIPER %s %s %.8g score=%d estrelas=%d", base, sn.direction, sn.entry, sn.score, stars)
         if self.notifier.send(text) and register:
             self._register_sniper(market, sn, created, valid_until, key, silent=False, stars=stars, reasons=[])
@@ -377,7 +397,7 @@ class Bot:
     def _register_sniper(self, market, sn, created, valid_until, key, silent, stars, reasons):
         trade = new_trade(market, sn, key, created, created, valid_until, self.cfg.risk_usdt)
         trade.update(robot="SNIPER", order_type=f"{trade['order_type']} (Sniper)", silent=silent, stars=stars,
-                     reasons=reasons, cancel_level=sn.details["end"], arm_level=sn.details["end"],
+                     reasons=reasons, novo=sn.details.get("novo") or [], cancel_level=sn.details["end"], arm_level=sn.details["end"],
                      fill_tolerance=self.cfg.fill_tolerance_pct / 100)
         if silent:
             trade["id"] += ":barrado"
@@ -513,6 +533,7 @@ class Bot:
         week_shadows = [sh for sh in self.state.data["shadows"] if sh["created_ms"] >= since]
         self.notifier.send(weekly_report(trades, now, "RADAR BTC", self.cfg.risk_usdt) + "\n\n"
                            + quality_lines(everything, since) + "\n\n"
+                           + (novo_lines(everything, since) + "\n\n" if novo_lines(everything, since) else "")
                            + self.notifier.exit_lines(week_shadows) + "\n\n" + self.notifier.block_lines(self.blocks()))
         if not force:
             self.state.data["reports"].append(key)

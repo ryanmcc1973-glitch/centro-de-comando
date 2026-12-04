@@ -323,6 +323,26 @@ Ideias e observações juntadas durante a semana. Nada aqui foi implementado ain
 - 03/12 à noite: os 4 robôs instalados com a senha de app; os 4 e-mails "online" chegaram no Gmail (SMTP liberado
   na SillyDev e na Wispbyte).
 
+## Queda do BTC 03–04/12 e regras de volume novas (04/12)
+- BTC caiu de ~59,6k (02/12) para 47.456 (mínima OKX em 04/12), com 3 pullbacks no 4h; nenhum robô alertou.
+  Usuário: "Teve 3 pullbacks!!" e "pelo menos 2 dos 3 tiveram volume". Previsão dele por Elliott: 44k.
+- Replay vela a vela com as velas reais da OKX (o ambiente agora acessa www.okx.com e contract.mexc.com):
+  1) o rompimento da SMA 21 "não valia": a vela do cruzamento e a seguinte tinham volume abaixo da média
+     (30m: 0,88×; 2h: confirmação 0,64×); o volume forte só veio 2 a 5 velas depois (2,6× a 6,3×);
+  2) os pullbacks tiveram volume mesmo (2h: 2,6× e 2,1× a média do impulso) e o setup clássico os descartava;
+  3) o 3º pullback (04/12, 50,1k → 52,3k) foi só 16% da queda inteira: para o robô ainda era impulso.
+- Decisão do usuário: aplicar no **Radar BTC** e no **ST Large Spread**; o **Sniper fica como está** (setup do Bruno).
+- Regras novas (`ferramentas/regras_volume.py`): o rompimento vale se o volume aparecer até 3 velas depois do
+  cruzamento (as duas primeiras fechando além da SMA 21, sem voltar antes do volume); a média de volume do recuo
+  pode passar de 70% da do impulso. Continuam as travas por vela no pullback (última vela abaixo da linha azul,
+  nenhuma vela na linha azul, maior vela < metade da maior do impulso). Alerta marcado "🆕 Regra nova (04/12)";
+  relatório de domingo compara "Regras novas" × "Setup clássico".
+- Teste no Radar BTC (01/11 a 04/12, OKX): BTC −3,0R → −1,4R (pegaria o SHORT de 03/12 17h30: entrada 53.541,
+  stop 55.233, alvo 50.810 atingido, +1,6R); SOL +0,57R → +0,51R. Soltar também as travas por vela foi testado e
+  piorou (SOL −4,9R, o dobro de sinais) — descartado.
+- No ST Large Spread (2h), mesmo com as regras novas, essa queda não daria alerta: em 02/12 o D não tinha volume a
+  favor (3/4 sem o D) e as velas dos pullbacks tiveram 2,2× a 2,8× a linha azul. As regras valem para os próximos.
+
 ## Meta combinada
 Semana positiva em R, escolhendo as ordens por critério (não no olho). Objetivo do usuário: ao menos duas operações
 de sucesso por dia — caminho: descobrir pelos relatórios quais robôs/tipos/notas acertam mais o TP1.

@@ -4,12 +4,17 @@ Uso (na raiz do projeto):  python3 ferramentas/montar_radar_btc.py
 
 Lê robos/robo_sniper.py e robos/arquivo/robo_st200_v1.py (o ST200 original, guardado em 03/12), copia as seções de
 corretoras, estratégia, acompanhamento, relatório e mensagens, renomeia o que colide entre os dois
-(ex.: Signal -> StSignal no ST200) e acrescenta a configuração e o programa principal do Radar BTC
+(ex.: Signal -> StSignal no ST200), aplica na cópia do Sniper as regras de volume de 04/12
+(ferramentas/regras_volume.py) e acrescenta a configuração e o programa principal do Radar BTC
 (ferramentas/radar_btc_main.py). O resultado não tem tokens: preencha TOKEN/CHAT_ID antes de instalar.
 """
 import ast
 import re
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from regras_volume import aplicar as regras_volume  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parents[1]
 SN = (RAIZ / "robos/robo_sniper.py").read_text(encoding="utf-8")
@@ -66,7 +71,7 @@ def methods(src, class_name, wanted):
 
 # ---------------------------------------------------------------- peças
 exchanges = section(ST, "EXCHANGES")  # a do ST200 já tem 6h; o resto é igual ao do Sniper
-sn_strategy = section(SN, "STRATEGY")
+sn_strategy = regras_volume(section(SN, "STRATEGY"))  # regras de volume de 04/12 (o robô Sniper não muda)
 st_strategy = drop_and_pick(section(ST, "STRATEGY"),
                             drop=("sma", "atr", "mirror", "suggested_leverage", "position_plan", "T", "O", "H", "L",
                                   "C", "V"))

@@ -117,6 +117,9 @@ class SniperCfg:
     min_stop_pct: float = 0.5
     max_stop_pct: float = 8.0
     min_rr: float = MIN_RR
+    # Regras de volume de 04/12 (só no Radar BTC e no ST Large Spread; o robô Sniper segue o clássico)
+    breakout_grace: int = 3        # o volume do rompimento pode chegar até 3 velas depois do cruzamento
+    pullback_volume: bool = True   # a média do recuo pode passar de 70% da do impulso (travas por vela continuam)
 
 
 @dataclass
@@ -574,15 +577,26 @@ class Setup:
         return self.end - r * (self.end - self.start)
 
 
-def _breakout(cs, s21, vma, window, vol_mult):
-    """Último rompimento confirmado (no espaço de compra) nas últimas `window` velas; índice ou None."""
+def _breakout(cs, s21, vma, window, vol_mult, grace=0):
+    """Último rompimento confirmado (no espaço de compra) nas últimas `window` velas; índice ou None.
+
+    Clássico: a vela que cruza a SMA 21 e a seguinte fecham acima dela, as duas com volume na linha azul ou acima.
+    Regra de 04/12 (grace > 0): as duas primeiras velas fecham acima da SMA 21 e o volume na linha azul pode
+    chegar até `grace` velas depois do cruzamento, desde que nenhuma vela feche de volta abaixo da SMA 21 antes.
+    """
     k = len(cs) - 1
     for b in range(k - 1, max(k - window, 21), -1):
         if None in (s21[b], s21[b - 1], s21[b + 1], vma[b], vma[b + 1]) or vma[b] <= 0:
             continue
-        if (cs[b][C] > s21[b] and cs[b - 1][C] <= s21[b - 1] and cs[b][V] >= vol_mult * vma[b]
-                and cs[b + 1][C] > s21[b + 1] and cs[b + 1][V] >= vol_mult * vma[b + 1]):
+        if not (cs[b][C] > s21[b] and cs[b - 1][C] <= s21[b - 1] and cs[b + 1][C] > s21[b + 1]):
+            continue
+        if cs[b][V] >= vol_mult * vma[b] and cs[b + 1][V] >= vol_mult * vma[b + 1]:
             return b
+        for j in range(b, min(b + grace, k - 1) + 1):
+            if s21[j] is None or vma[j] is None or cs[j][C] <= s21[j]:
+                break
+            if cs[j][V] >= vol_mult * vma[j]:
+                return b
     return None
 
 
@@ -617,7 +631,7 @@ def _to_short(s):
     return s
 
 
-def active_setup(candles, window=60, vol_mult=1.0):
+def active_setup(candles, window=60, vol_mult=1.0, grace=0):
     """Setup ativo do tempo gráfico: o último rompimento confirmado em qualquer sentido (ou None)."""
     if len(candles) < 30:
         return None
@@ -625,7 +639,7 @@ def active_setup(candles, window=60, vol_mult=1.0):
     for space, short in ((candles, False), (mirror(candles), True)):
         closes = [c[C] for c in space]
         s21, vma = sma(closes, 21), sma([c[V] for c in space], 20)
-        b = _breakout(space, s21, vma, window, vol_mult)
+        b = _breakout(space, s21, vma, window, vol_mult, grace)
         if b is not None:
             found.append((b, space, s21, vma, short))
     if not found:
@@ -702,7 +716,7 @@ def trigger(c30, cfg, why=None):
     """Gatilho no 30m: setup ativo confirmado, pullback começando com volume secando e a zona ainda
     não alcançada. Devolve (Setup, entrada, stop, fib da entrada) ou None."""
     note = why.append if why is not None else (lambda _: None)
-    s = active_setup(c30, cfg.trigger_window, cfg.vol_mult)
+    s = active_setup(c30, cfg.trigger_window, cfg.vol_mult, cfg.breakout_grace)
     if s is None:
         if why is not None:
             note(_why_no_setup(c30, cfg))
@@ -723,9 +737,17 @@ def trigger(c30, cfg, why=None):
     if not a or vma[k] is None:
         note(f"{tag}: dados insuficientes")
         return None
+    novo = []  # regras de 04/12 usadas neste sinal (o relatório compara com as clássicas)
+    if not (cs[s.b][V] >= cfg.vol_mult * vma[s.b] and cs[s.b + 1][V] >= cfg.vol_mult * vma[s.b + 1]):
+        novo.append("rompimento com volume atrasado")
     if s.vol_ratio > cfg.dry_max:
-        note(f"{tag}: volume médio do recuo {s.vol_ratio:.2f}× o do impulso (máx. {cfg.dry_max:g})")
-        return None
+        # Regra de 04/12 (pullback_volume): a média do recuo pode passar da média do impulso, que fica diluída
+        # quando o rompimento foi lento e o volume só veio depois. As travas por vela (abaixo) continuam.
+        if not cfg.pullback_volume:
+            note(f"{tag}: volume médio do recuo {s.vol_ratio:.2f}× o do impulso (máx. {cfg.dry_max:g})")
+            return None
+        novo.append("pullback com volume")
+    s.novo = novo
     if cs[k][V] >= vma[k]:
         note(f"{tag}: última vela com volume {cs[k][V] / vma[k]:.2f}× a linha azul (precisa ficar abaixo)")
         return None  # volume do pullback não está secando
@@ -807,7 +829,7 @@ def build_signal(c30, htf, cfg, why=None):
         return None
     target, label = picked
 
-    frames = {tf: active_setup(htf[tf], cfg.htf_window, cfg.vol_mult) if htf.get(tf) else None
+    frames = {tf: active_setup(htf[tf], cfg.htf_window, cfg.vol_mult, cfg.breakout_grace) if htf.get(tf) else None
               for tf in ("2h", "4h", "1d")}
     score, notes = 50, []
     for tf in ("2h", "4h"):
@@ -850,7 +872,7 @@ def build_signal(c30, htf, cfg, why=None):
           for tf, cs in (("30m", c30), ("2h", htf.get("2h")), ("4h", htf.get("4h")), ("1d", htf.get("1d")))}
     signal = Signal(direction, entry, stop, [target], c30[-1][C], c30[-1][T], score=score)
     signal.details = {"fib": fib, "start": s30.start, "end": s30.end, "vol_break": s30.vol_break,
-                      "vol_ratio": s30.vol_ratio, "breakout_ms": s30.breakout_ms, "target_label": label,
+                      "vol_ratio": s30.vol_ratio, "breakout_ms": s30.breakout_ms, "novo": s30.novo, "target_label": label,
                       "frames": {tf: (f.direction, f.phase) if f else None for tf, f in frames.items()},
                       "st": st, "notes": notes}
     return signal
@@ -1954,6 +1976,21 @@ def quality_lines(trades, since):
     return "\n".join(lines)
 
 
+def novo_lines(trades, since):
+    """Sniper do Radar: regras de volume de 04/12 contra o setup clássico (enviados e barrados)."""
+    groups = {"🆕 Regras novas de volume": [], "Setup clássico": []}
+    for t in trades:
+        if t["created_ms"] < since or t.get("robot") != "SNIPER" or "novo" not in t:
+            continue
+        r = realized_r(t)
+        if r is not None:
+            groups["🆕 Regras novas de volume" if t["novo"] else "Setup clássico"].append(r)
+    if not any(groups.values()):
+        return ""
+    return "\n".join(["<b>Volume: regras de 04/12</b> (Sniper do Radar)"]
+                     + [_line(k, v) for k, v in groups.items() if v])
+
+
 class Bot:
     def __init__(self, cfg):
         self.cfg = cfg
@@ -2129,6 +2166,8 @@ class Bot:
             return
         text = self.with_quality(self.notifier.signal_message(market, sn, valid_until), stars, "SNIPER")
         text += self.extra_lines(base, sn.direction, "ST200")
+        if sn.details.get("novo"):
+            text += "\n\n🆕 <b>Regra nova de volume (04/12):</b> " + " e ".join(sn.details["novo"])
         log.info("SNIPER %s %s %.8g score=%d estrelas=%d", base, sn.direction, sn.entry, sn.score, stars)
         if self.notifier.send(text) and register:
             self._register_sniper(market, sn, created, valid_until, key, silent=False, stars=stars, reasons=[])
@@ -2136,7 +2175,7 @@ class Bot:
     def _register_sniper(self, market, sn, created, valid_until, key, silent, stars, reasons):
         trade = new_trade(market, sn, key, created, created, valid_until, self.cfg.risk_usdt)
         trade.update(robot="SNIPER", order_type=f"{trade['order_type']} (Sniper)", silent=silent, stars=stars,
-                     reasons=reasons, cancel_level=sn.details["end"], arm_level=sn.details["end"],
+                     reasons=reasons, novo=sn.details.get("novo") or [], cancel_level=sn.details["end"], arm_level=sn.details["end"],
                      fill_tolerance=self.cfg.fill_tolerance_pct / 100)
         if silent:
             trade["id"] += ":barrado"
@@ -2272,6 +2311,7 @@ class Bot:
         week_shadows = [sh for sh in self.state.data["shadows"] if sh["created_ms"] >= since]
         self.notifier.send(weekly_report(trades, now, "RADAR BTC", self.cfg.risk_usdt) + "\n\n"
                            + quality_lines(everything, since) + "\n\n"
+                           + (novo_lines(everything, since) + "\n\n" if novo_lines(everything, since) else "")
                            + self.notifier.exit_lines(week_shadows) + "\n\n" + self.notifier.block_lines(self.blocks()))
         if not force:
             self.state.data["reports"].append(key)
