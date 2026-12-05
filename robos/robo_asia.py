@@ -48,6 +48,9 @@ except ImportError:  # pragma: no cover
 # variáveis livremente). Variáveis de ambiente reais têm prioridade sobre o .env.
 BASE_DIR = Path(__file__).resolve().parent
 
+# >>> MAIS FÁCIL: deixe este arquivo como está e ponha os dados em "credenciais_asia.txt", na mesma pasta
+#     (TELEGRAM_TOKEN=..., TELEGRAM_CHAT_ID=..., EMAIL_TO=..., EMAIL_APP_PASSWORD=..., um por linha).
+#     Ele vale por cima dos campos abaixo; para atualizar o robô, é só trocar este arquivo. <<<
 # >>> PREENCHA AQUI os dados do seu bot do Telegram <<<
 # (se existir um arquivo .env com esses nomes, ele tem prioridade)
 TELEGRAM_TOKEN = "COLE_AQUI_O_TOKEN_DO_BOTFATHER"
@@ -206,6 +209,7 @@ class Config:
 
 
 def load_config():
+    load_env_file(BASE_DIR / "credenciais_asia.txt")  # token, chat_id, Gmail e senha de app (preenchido uma vez no servidor)
     load_env_file(BASE_DIR / ".env")
     priority = [x.strip().upper() for x in _str("EXCHANGE_PRIORITY", "OKX,MEXC").split(",") if x.strip()]
     return Config(

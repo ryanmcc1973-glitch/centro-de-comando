@@ -43,6 +43,9 @@ except ImportError:  # pragma: no cover
 
 BASE_DIR = Path(__file__).resolve().parent
 
+# >>> MAIS FÁCIL: deixe este arquivo como está e ponha os dados em "credenciais_radar.txt", na mesma pasta
+#     (TELEGRAM_TOKEN=..., TELEGRAM_CHAT_ID=..., EMAIL_TO=..., EMAIL_APP_PASSWORD=..., um por linha).
+#     Ele vale por cima dos campos abaixo; para atualizar o robô, é só trocar este arquivo. <<<
 # >>> PREENCHA AQUI os dados do bot do Telegram (o bot do antigo Radar Lista) <<<
 TOKEN = "COLE_AQUI_O_TOKEN_DO_BOTFATHER"
 CHAT_ID = "COLE_AQUI_O_CHAT_ID"
@@ -150,9 +153,23 @@ def _filled(value):
     return "" if value.startswith("COLE_AQUI") else value.strip()
 
 
+def load_env_file(path):
+    """Lê KEY=valor (uma por linha) para o ambiente, sem sobrescrever o que já existe."""
+    if not path.exists():
+        return
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
 def load_config():
-    return Config(telegram_token=os.environ.get("TOKEN", "").strip() or _filled(TOKEN),
-                  telegram_chat_id=os.environ.get("CHAT_ID", "").strip() or _filled(CHAT_ID))
+    load_env_file(BASE_DIR / "credenciais_radar.txt")  # token, chat_id, Gmail e senha (preenchido uma vez no servidor)
+    env = lambda *names: next((os.environ[n].strip() for n in names if os.environ.get(n, "").strip()), "")
+    return Config(telegram_token=env("TELEGRAM_TOKEN", "TOKEN") or _filled(TOKEN),
+                  telegram_chat_id=env("TELEGRAM_CHAT_ID", "CHAT_ID") or _filled(CHAT_ID))
 
 # ======================================================================
 # EXCHANGES

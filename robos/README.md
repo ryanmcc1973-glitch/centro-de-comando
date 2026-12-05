@@ -20,6 +20,12 @@ ler. Preencha `EMAIL_TO` e `EMAIL_APP_PASSWORD` (senha de app do Google) no topo
 `COLE_AQUI...` não manda. Usa smtp.gmail.com (porta 465, depois 587); se a hospedagem bloquear, o console mostra
 "E-mail não enviado". Histórico de decisões: `docs/anotacoes.md`.
 
+**Credenciais fora do código (05/12):** cada robô lê, da mesma pasta, um arquivo `credenciais_<robô>.txt`
+(`credenciais_sniper.txt`, `credenciais_radar.txt`, `credenciais_st200.txt`, `credenciais_asia.txt`) com
+`TELEGRAM_TOKEN=`, `TELEGRAM_CHAT_ID=`, `EMAIL_TO=` e `EMAIL_APP_PASSWORD=` (um por linha). Ele vale por cima dos
+campos do topo do `.py`, então os arquivos do repositório ficam sempre com `COLE_AQUI...` e atualizar um robô é só
+trocar o `.py`. Os `credenciais_*.txt` estão no `.gitignore`.
+
 O Radar BTC é montado com `python3 ferramentas/montar_radar_btc.py` a partir do Sniper e do ST200 original
 (`arquivo/robo_st200_v1.py`; remonte depois de mudar um deles), aplicando na cópia do Sniper as regras de volume de
 04/12 (`ferramentas/regras_volume.py`; o `robo_sniper.py` continua com o setup clássico).
