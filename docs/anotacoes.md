@@ -431,6 +431,8 @@ SuperTrend em degraus (vermelha/verde, com Buy/Sell) e volume com média azul.
   ST Large Spread e Ásia (Wispbyte, `robo_st200.py`/`robo_asia.py` com `iniciar.py`).
 - Token, chat_id, Gmail e senha de app ficam em `credenciais_sniper.txt`, `credenciais_radar.txt`,
   `credenciais_st200.txt` e `credenciais_asia.txt`, ao lado do robô em cada servidor (não vão para o repositório).
+- Cópias dos 4 `credenciais_*.txt` guardadas pelo usuário no Mac, **na pasta do robô Sniper** (para reenviar se
+  um servidor for recriado).
 - **Próximas atualizações: é só trocar o arquivo .py** do robô e reiniciar. Não apagar os `state_*.json` / `state.json`
   (placar) nem os `credenciais_*.txt`.
 
