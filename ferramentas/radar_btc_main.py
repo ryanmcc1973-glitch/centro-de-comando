@@ -62,6 +62,10 @@ TIMEFRAME = "30m"
 # Quanto você aceita perder (em USDT) se o stop for atingido.
 RISK_USDT = 5.0
 
+
+# Aviso de volume de clímax contra (05/12): tempo gráfico conferido com a operação no lucro. Só avisa.
+CLIMAX_TF = "2h"
+
 # Teto da alavancagem sugerida (a sugestão já deixa a liquidação a pelo menos o dobro da distância do stop).
 MAX_LEVERAGE = 125
 
@@ -479,6 +483,9 @@ class Bot:
                     for event, level, ts in st_advance(t, rows):
                         if not t.get("silent"):
                             self.notifier.send(self.notifier.st_event_message(t, event, level, ts))
+                robot = "🎯 Sniper" if t.get("robot") == "SNIPER" else "📈 ST200"
+                climax_watch(ex, t, now, CLIMAX_TF, INTERVALS[CLIMAX_TF], f"📡 <b>RADAR BTC</b> • {robot}",
+                             (lambda _text: None) if t.get("silent") else self.notifier.send)
             except Exception as exc:
                 log.warning("%s %s: acompanhamento falhou (%s)", t["exchange"], t["symbol"], exc)
         for sh in self.state.data["shadows"]:
@@ -531,10 +538,13 @@ class Bot:
         trades = [t for t in everything if not t.get("silent")]
         since = now - 7 * DAY_MS
         week_shadows = [sh for sh in self.state.data["shadows"] if sh["created_ms"] >= since]
+        climax = climax_lines([t for t in trades if t["created_ms"] >= since])
         self.notifier.send(weekly_report(trades, now, "RADAR BTC", self.cfg.risk_usdt) + "\n\n"
                            + quality_lines(everything, since) + "\n\n"
                            + (novo_lines(everything, since) + "\n\n" if novo_lines(everything, since) else "")
-                           + self.notifier.exit_lines(week_shadows) + "\n\n" + self.notifier.block_lines(self.blocks()))
+                           + self.notifier.exit_lines(week_shadows) + "\n\n"
+                           + (climax + "\n\n" if climax else "")
+                           + self.notifier.block_lines(self.blocks()))
         if not force:
             self.state.data["reports"].append(key)
             self.state.save()

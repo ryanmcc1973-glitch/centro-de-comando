@@ -1312,6 +1312,91 @@ def advance_shadow(sh, candles):
             sh["result"], sh["held_r"] = "SEM_DESFECHO", sign * (c[C] - sh["entry"]) / sh["risk"]
             return
 
+
+# ------------------------------------------------------------------ volume de clímax (aviso de saída, 05/12)
+CLIMAX_VOL = 2.5    # volume da vela >= 2,5x a média das últimas 20 (linha azul)
+CLIMAX_LOOK = 20    # e a vela faz o fundo (operação vendida) ou o topo (comprada) das últimas 20 velas
+
+
+def climax_against(candles, direction, mult=CLIMAX_VOL, look=CLIMAX_LOOK):
+    """Volume de clímax contra a operação na última vela fechada (dica do Daniel, 05/12).
+
+    Vendido: a vela faz o menor fundo das últimas `look` velas, com volume >= mult x a média de 20, e fecha na
+    metade de cima (compradores entrando no fundo). Comprado: o espelho (topo, vendedores, fecha na metade de baixo).
+    """
+    if len(candles) < look + 1:
+        return False
+    c = candles[-1]
+    avg = sum(x[5] for x in candles[-20:]) / min(20, len(candles))
+    rng = c[2] - c[3]
+    if avg <= 0 or rng <= 0 or c[5] < mult * avg:
+        return False
+    prev = candles[-1 - look:-1]
+    if direction == "SHORT":
+        return c[3] <= min(x[3] for x in prev) and (c[4] - c[3]) / rng >= 0.5
+    return c[2] >= max(x[2] for x in prev) and (c[2] - c[4]) / rng >= 0.5
+
+
+def climax_check(trade, candles, interval_ms):
+    """Confere o clímax uma vez por vela fechada, só com a operação executada e no lucro.
+
+    Só avisa: grava no trade o preço e o R do aviso (o relatório compara "sair no aviso" x a gestão do robô) e
+    devolve [("CLIMAX", preço, fechamento)] ou []. Não muda stop, alvo nem o resultado da operação.
+    """
+    if trade.get("status") != "ATIVO" or trade.get("climax_ms") or not candles:
+        return []
+    c = candles[-1]
+    if c[0] <= trade.get("climax_seen", -1) or c[0] + interval_ms <= (trade.get("filled_ms") or 0):
+        return []
+    trade["climax_seen"] = c[0]
+    sign = 1 if trade["direction"] == "LONG" else -1
+    risk = abs(trade["entry"] - trade["stop"])
+    if not risk or sign * (c[4] - trade["entry"]) <= 0 or not climax_against(candles, trade["direction"]):
+        return []
+    trade["climax_ms"] = c[0] + interval_ms
+    trade["climax_px"] = c[4]
+    trade["climax_r"] = round(sign * (c[4] - trade["entry"]) / risk, 3)
+    return [("CLIMAX", c[4], c[0] + interval_ms)]
+
+
+def climax_watch(exchange, trade, now, tf, interval_ms, title, send):
+    """Busca as velas do tempo do aviso só quando fecha uma vela nova e manda o aviso, se houver."""
+    if trade.get("status") != "ATIVO" or trade.get("climax_ms"):
+        return
+    if trade.get("climax_seen", -1) >= now - now % interval_ms - interval_ms:
+        return  # a última vela fechada já foi conferida
+    try:
+        rows = closed_only(exchange.candles(trade["symbol"], 40, tf), now, interval_ms)
+    except Exception as exc:
+        log.warning("%s %s: sem velas de %s para o aviso de clímax (%s)", trade["exchange"], trade["symbol"], tf, exc)
+        return
+    for _, level, _ in climax_check(trade, rows, interval_ms):
+        send(climax_message(title, trade, level, tf))
+
+
+def climax_message(title, trade, level, tf):
+    e = trade["entry"]
+    long = trade["direction"] == "LONG"
+    who = "vendedores no topo" if long else "compradores no fundo"
+    return (f"{title} • #{html.escape(trade['pair'])} {trade['direction']} ({trade['exchange']})\n"
+            f"🌋 <b>Volume de clímax contra no {tf}</b>: {who} (volume ≥ {CLIMAX_VOL:g}× a média)\n".replace(".", ",")
+            + f"Preço <code>{price(level, e)}</code> ({pct(level, e):+.2f}% • {trade['climax_r']:+.1f}R a favor)\n"
+            "Considere realizar o lucro ou proteger com o stop.\n"
+            "<i>Só aviso: o robô segue a gestão normal e o relatório compara as duas saídas.</i>")
+
+
+def climax_lines(trades):
+    """Relatório: operações encerradas que tiveram o aviso de clímax — R saindo no aviso x R da gestão."""
+    rows = [(t["climax_r"], realized_r(t)) for t in trades if "climax_r" in t and t.get("status") == "ENCERRADO"]
+    rows = [(a, b) for a, b in rows if b is not None]
+    if not rows:
+        return ""
+    got, held = sum(a for a, _ in rows), sum(b for _, b in rows)
+    better = sum(a > b for a, b in rows)
+    return (f"🌋 <b>Volume de clímax contra</b>: {len(rows)} aviso(s) • saindo no aviso: {got:+.1f}R • "
+            f"com a gestão do robô: {held:+.1f}R • o aviso foi melhor em {better} de {len(rows)}")
+
+
 # ======================================================================
 # REPORT
 # ======================================================================
@@ -2057,6 +2142,8 @@ class Bot:
                         c30 = closed_only(self.exchanges[ref.exchange].candles(ref.symbol, 30, "30m"), now,
                                           INTERVALS["30m"])
                         events += exit_on_volume(trade, c30, c2h, self.cfg.volume_window)
+                    for _, level, _ in climax_check(trade, c2h, TF_MS):
+                        self.notifier.send(climax_message("🏹 <b>ST LARGE SPREAD</b>", trade, level, "2h"))
                 except Exception as exc:
                     log.warning("%s %s: sem velas de 2h para a gestão (%s)", ref.exchange, ref.symbol, exc)
             for event, level, ts in events:
@@ -2112,7 +2199,8 @@ class Bot:
         text = weekly_report(list(self.state.trades.values()), now, "ST LARGE SPREAD", self.cfg.risk_usdt)
         since = now - 7 * DAY_MS
         week_shadows = [sh for sh in self.state.data["shadows"] if sh["created_ms"] >= since]
-        self.notifier.send(text + "\n\n" + self.notifier.exit_lines(week_shadows))
+        climax = climax_lines([t for t in self.state.trades.values() if t["created_ms"] >= since])
+        self.notifier.send(text + "\n\n" + self.notifier.exit_lines(week_shadows) + ("\n\n" + climax if climax else ""))
         if not force:
             self.state.data["reports"].append(key)
             self.state.save()
