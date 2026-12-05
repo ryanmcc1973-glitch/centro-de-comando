@@ -436,6 +436,19 @@ SuperTrend em degraus (vermelha/verde, com Buy/Sell) e volume com média azul.
 - **Próximas atualizações: é só trocar o arquivo .py** do robô e reiniciar. Não apagar os `state_*.json` / `state.json`
   (placar) nem os `credenciais_*.txt`.
 
+## App "Alertas Crypto" do grupo (05/12, 15:04) — o alerta vem ANTES do pullback
+- O app novo do grupo tem abas de **30 min, 2 h e 4 h** e lista avisos assim: horário, moeda (ex.: ORCAUSDT.P 1,042;
+  JUPUSDT.P; ENAUSDT.P), bolinha verde e o volume da vela: "🔥 volume forte 1,6× / 1,8× / 1,9×" ou "volume normal 1,2×".
+- Daniel: **"Esses são os alertas antes do pullback. Não esqueça disso."** → o aviso do app não é entrada; é o começo
+  do movimento. A entrada é no pullback que vem depois.
+- Comparação com os nossos robôs (observação do usuário): aqui o alerta já sai **depois** do pullback, com entrada
+  (Fibo 0,5/0,618), stop e alvos. O aviso do app equivale à 1ª etapa do nosso setup (rompimento da SMA 21 com
+  volume), que os robôs já detectam por dentro e não mandam.
+- Números a guardar: o app chama de "forte" volume ≥ ~1,5× a média e de "normal" ~1,2×. O nosso rompimento exige
+  ≥ 1,0× (a linha azul).
+- Ideia **a decidir** (sem código por enquanto): um "pré-aviso" opcional ("rompeu com volume forte, esperando o
+  pullback") nos robôs que não são o Sniper. Contra: mais mensagens/ruído; o valor do nosso alerta é já vir pronto.
+
 ## Meta combinada
 Semana positiva em R, escolhendo as ordens por critério (não no olho). Objetivo do usuário: ao menos duas operações
 de sucesso por dia — caminho: descobrir pelos relatórios quais robôs/tipos/notas acertam mais o TP1.
