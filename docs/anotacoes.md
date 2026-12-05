@@ -426,6 +426,14 @@ SuperTrend em degraus (vermelha/verde, com Buy/Sell) e volume com média azul.
 - Nos outros robôs: antes de mudar código, **juntar as informações** (dicas do Daniel, do Bruno, prints, trades
   reais) para entender melhor como usar os indicadores a nosso favor. As ideias de regra ficam anotadas "a decidir".
 
+## Instalação de 05/12 — os 4 robôs atualizados, credenciais em arquivo à parte
+- Instalados e confirmados ("online" no Telegram e no Gmail): Sniper e Radar BTC (SillyDev, `app.py`),
+  ST Large Spread e Ásia (Wispbyte, `robo_st200.py`/`robo_asia.py` com `iniciar.py`).
+- Token, chat_id, Gmail e senha de app ficam em `credenciais_sniper.txt`, `credenciais_radar.txt`,
+  `credenciais_st200.txt` e `credenciais_asia.txt`, ao lado do robô em cada servidor (não vão para o repositório).
+- **Próximas atualizações: é só trocar o arquivo .py** do robô e reiniciar. Não apagar os `state_*.json` / `state.json`
+  (placar) nem os `credenciais_*.txt`.
+
 ## Meta combinada
 Semana positiva em R, escolhendo as ordens por critério (não no olho). Objetivo do usuário: ao menos duas operações
 de sucesso por dia — caminho: descobrir pelos relatórios quais robôs/tipos/notas acertam mais o TP1.
