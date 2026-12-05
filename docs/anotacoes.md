@@ -446,8 +446,8 @@ SuperTrend em degraus (vermelha/verde, com Buy/Sell) e volume com média azul.
   volume), que os robôs já detectam por dentro e não mandam.
 - Números a guardar: o app chama de "forte" volume ≥ ~1,5× a média e de "normal" ~1,2×. O nosso rompimento exige
   ≥ 1,0× (a linha azul).
-- Ideia **a decidir** (sem código por enquanto): um "pré-aviso" opcional ("rompeu com volume forte, esperando o
-  pullback") nos robôs que não são o Sniper. Contra: mais mensagens/ruído; o valor do nosso alerta é já vir pronto.
+- Pré-aviso ("rompeu com volume forte, esperando o pullback"): **descartado pelo usuário (05/12)** — viria muita
+  mensagem. Fica como está: os robôs só avisam depois do pullback, com a ordem pronta.
 
 ## Meta combinada
 Semana positiva em R, escolhendo as ordens por critério (não no olho). Objetivo do usuário: ao menos duas operações
