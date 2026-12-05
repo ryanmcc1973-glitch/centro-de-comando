@@ -21,7 +21,8 @@ ler. Preencha `EMAIL_TO` e `EMAIL_APP_PASSWORD` (senha de app do Google) no topo
 "E-mail não enviado". Histórico de decisões: `docs/anotacoes.md`.
 
 **Credenciais fora do código (05/12):** cada robô lê, da mesma pasta, um arquivo `credenciais_<robô>.txt`
-(`credenciais_sniper.txt`, `credenciais_radar.txt`, `credenciais_st200.txt`, `credenciais_asia.txt`) com
+(`credenciais_sniper.txt`, `credenciais_radar.txt`, `credenciais_st200.txt`, `credenciais_asia.txt`; ou dentro
+de uma pasta `credenciais/` ao lado do robô) com
 `TELEGRAM_TOKEN=`, `TELEGRAM_CHAT_ID=`, `EMAIL_TO=` e `EMAIL_APP_PASSWORD=` (um por linha). Ele vale por cima dos
 campos do topo do `.py`, então os arquivos do repositório ficam sempre com `COLE_AQUI...` e atualizar um robô é só
 trocar o `.py`. Os `credenciais_*.txt` estão no `.gitignore`.

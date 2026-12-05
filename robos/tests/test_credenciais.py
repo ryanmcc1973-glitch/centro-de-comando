@@ -30,6 +30,14 @@ class CredenciaisTests(unittest.TestCase):
                 self.assertEqual(cfg.telegram_chat_id, "-100999", mod.__name__)
                 self.assertEqual(os.environ["EMAIL_TO"], "robos@example.com")  # o e-mail lê do ambiente
 
+    def test_file_inside_credenciais_folder(self):
+        for mod, name in CASES:
+            with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {}, clear=True), \
+                    mock.patch.object(mod, "BASE_DIR", Path(tmp)):
+                (Path(tmp) / "credenciais").mkdir()
+                (Path(tmp) / "credenciais" / name).write_text(TEXT, encoding="utf-8")
+                self.assertEqual(mod.load_config().telegram_token, "123:abc", mod.__name__)
+
     def test_empty_template_falls_back_to_code(self):
         for mod, name in CASES:
             with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {}, clear=True), \

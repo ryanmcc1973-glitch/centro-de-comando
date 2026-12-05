@@ -44,6 +44,7 @@ except ImportError:  # pragma: no cover
 BASE_DIR = Path(__file__).resolve().parent
 
 # >>> MAIS FÁCIL: deixe este arquivo como está e ponha os dados em "credenciais_radar.txt", na mesma pasta
+#     ou numa pasta "credenciais" ao lado dele
 #     (TELEGRAM_TOKEN=..., TELEGRAM_CHAT_ID=..., EMAIL_TO=..., EMAIL_APP_PASSWORD=..., um por linha).
 #     Ele vale por cima dos campos abaixo; para atualizar o robô, é só trocar este arquivo. <<<
 # >>> PREENCHA AQUI os dados do bot do Telegram (o bot do antigo Radar Lista) <<<
@@ -166,7 +167,9 @@ def load_env_file(path):
 
 
 def load_config():
-    load_env_file(BASE_DIR / "credenciais_radar.txt")  # token, chat_id, Gmail e senha (preenchido uma vez no servidor)
+    # token, chat_id, Gmail e senha de app (preenchido uma vez no servidor): na pasta do robô ou em credenciais/
+    load_env_file(BASE_DIR / "credenciais_radar.txt")
+    load_env_file(BASE_DIR / "credenciais" / "credenciais_radar.txt")
     env = lambda *names: next((os.environ[n].strip() for n in names if os.environ.get(n, "").strip()), "")
     return Config(telegram_token=env("TELEGRAM_TOKEN", "TOKEN") or _filled(TOKEN),
                   telegram_chat_id=env("TELEGRAM_CHAT_ID", "CHAT_ID") or _filled(CHAT_ID))

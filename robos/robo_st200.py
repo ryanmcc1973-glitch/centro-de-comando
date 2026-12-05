@@ -57,6 +57,7 @@ except ImportError:  # pragma: no cover
 BASE_DIR = Path(__file__).resolve().parent
 
 # >>> MAIS FÁCIL: deixe este arquivo como está e ponha os dados em "credenciais_st200.txt", na mesma pasta
+#     ou numa pasta "credenciais" ao lado dele
 #     (TELEGRAM_TOKEN=..., TELEGRAM_CHAT_ID=..., EMAIL_TO=..., EMAIL_APP_PASSWORD=..., um por linha).
 #     Ele vale por cima dos campos abaixo; para atualizar o robô, é só trocar este arquivo. <<<
 # >>> PREENCHA AQUI os dados do bot do Telegram do ST200 (o antigo bot do Profile) <<<
@@ -209,7 +210,9 @@ class Config:
 
 
 def load_config():
-    load_env_file(BASE_DIR / "credenciais_st200.txt")  # token, chat_id, Gmail e senha de app (preenchido uma vez no servidor)
+    # token, chat_id, Gmail e senha de app (preenchido uma vez no servidor): na pasta do robô ou em credenciais/
+    load_env_file(BASE_DIR / "credenciais_st200.txt")
+    load_env_file(BASE_DIR / "credenciais" / "credenciais_st200.txt")
     load_env_file(BASE_DIR / ".env.st200")
     priority = [x.strip().upper() for x in _str("EXCHANGE_PRIORITY", "OKX,MEXC").split(",") if x.strip()]
     return Config(
