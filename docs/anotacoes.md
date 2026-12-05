@@ -343,6 +343,40 @@ Ideias e observações juntadas durante a semana. Nada aqui foi implementado ain
 - No ST Large Spread (2h), mesmo com as regras novas, essa queda não daria alerta: em 02/12 o D não tinha volume a
   favor (3/4 sem o D) e as velas dos pullbacks tiveram 2,2× a 2,8× a linha azul. As regras valem para os próximos.
 
+## Dicas do Daniel (05/12, 05:07–05:52) — 9 prints do grupo "Informações de investimento"
+Contexto: segundo o usuário, o Daniel fez ~1000% por dia em 03 e 04/12 (BTC e ZEC) "só aproveitando os pullbacks",
+e ~500% em 05/12 a partir das 5h. Os indicadores dele: SMA branca (curta) e amarela (21), linha roxa = SMA 200,
+SuperTrend em degraus (vermelha/verde, com Buy/Sell) e volume com média azul.
+- **BTC 30m (05:08):** "Modo Grécia na direção da pressão. Espera o primeiro topo e shorta." Depois da cascata
+  até ~41,7k (pavio, volume gigante), ele vendeu o 1º repique em **45.300**, onde o preço encostou na SMA amarela,
+  com a SuperTrend vermelha acima (46,8k). É o pullback depois da cascata que os nossos robôs não pegavam.
+- **ZEC 30m (05:24):** venda em ~935–940 (topo do repique, embaixo da SuperTrend vermelha), alvo 802,28; suporte do
+  D em 650,60. "Pode ser o ativo que for: se pegar a operação no momento certo e colocar o **stop no indicador
+  certo**, lucra e muito. Pega firme nos estudos desses indicadores."
+- **ZEC 4h (05:28):** o repique bateu na **SMA 200 do 4h** (~942) e voltou. "Não é que ela não respeita os
+  indicadores: você tem que **calcular a força do ativo** naquele momento" (não passou a 200 do 4h = fraca).
+- **ZEC D (05:30–05:33):** a SuperTrend vermelha do D (1.010) é resistência "mais forte ainda". "Na ZEC longo prazo
+  é queda e mais queda." Quem pensa em ZEC voltar a 2.000: "esquece, não vai acontecer".
+- **ZEC semanal (05:36):** "Cruzamento acontecendo no semanal" — SMA branca cruzando para baixo da amarela; seta
+  até abaixo do suporte do D (650).
+- **BTC 30m (05:47) — regra de fundo:** fundo em **41.695,8**. "Os pullbacks que forem acontecendo não podem passar
+  esse fundo — **no fechamento de preço**. Se isso acontecer, é considerado o fundo do BTC. Muito provável que é,
+  porque chegou nos limites de Fibo dos maiores gráficos."
+- **BTC mensal (05:50):** Fibo de 14.913 (1) a 126.107 (0): 0,236 = 99.866 • 0,382 = 83.631 • 0,5 = 70.510 •
+  0,618 = 57.390 • **0,786 = 38.709**; LTA mensal desde 2022 passando por ~42–45k. "Posso cravar que esse foi o
+  fundo. Só que pela minha experiência vocês **só compram nos pullbacks**."
+- Elliott do usuário (alvo 44k em 04/12): o BTC passou dos 44k e fez fundo em ~41,7k.
+
+**O que dá para levar para os robôs (a decidir com o usuário):**
+1. Venda no 1º repique depois da cascata, na SMA 21 do 30m, com a SuperTrend contra (é o caso da queda de
+   03–04/12). Simular em silêncio no Radar BTC e medir no relatório antes de ligar.
+2. "Força do ativo": repique que não fecha acima da SMA 200 do 4h = fraco → filtro/nota a favor da venda (e o
+   contrário na compra). O ST Large Spread já usa a SuperTrend do D como alvo/resistência.
+3. Stop "no indicador certo" = além da linha da SuperTrend (o ST200/Radar já usa; o Sniper usa o fundo do rompimento).
+4. Fundo confirmado: depois de um fundo com volume extremo, compras só em pullbacks que fecham acima do fundo
+   (fundos mais altos); fechamento abaixo invalida.
+5. Semanal com a SMA curta cruzando a 21 = viés de longo prazo (contexto para o Large Spread a favor/contra o D).
+
 ## Meta combinada
 Semana positiva em R, escolhendo as ordens por critério (não no olho). Objetivo do usuário: ao menos duas operações
 de sucesso por dia — caminho: descobrir pelos relatórios quais robôs/tipos/notas acertam mais o TP1.
