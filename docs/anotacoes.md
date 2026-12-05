@@ -377,6 +377,15 @@ SuperTrend em degraus (vermelha/verde, com Buy/Sell) e volume com média azul.
    (fundos mais altos); fechamento abaixo invalida.
 5. Semanal com a SMA curta cruzando a 21 = viés de longo prazo (contexto para o Large Spread a favor/contra o D).
 
+## Visão do usuário (05/12) — um único setup, cada robô num tempo gráfico
+- O Daniel usa os indicadores do Bruno: **SuperTrend**, as **SMAs** e, como comandante maior, o **volume**, sempre
+  lidos em vários tempos gráficos para operar no tempo escolhido.
+- Tudo faz parte de um mesmo setup. Cada robô deve ser ajustado para um tempo gráfico; o **Radar** vira o
+  vigilante dos movimentos maiores.
+- **Sniper: não mexer agora** (está indo bem).
+- Nos outros robôs: antes de mudar código, **juntar as informações** (dicas do Daniel, do Bruno, prints, trades
+  reais) para entender melhor como usar os indicadores a nosso favor. As ideias de regra ficam anotadas "a decidir".
+
 ## Meta combinada
 Semana positiva em R, escolhendo as ordens por critério (não no olho). Objetivo do usuário: ao menos duas operações
 de sucesso por dia — caminho: descobrir pelos relatórios quais robôs/tipos/notas acertam mais o TP1.
