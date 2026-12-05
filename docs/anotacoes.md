@@ -377,6 +377,30 @@ SuperTrend em degraus (vermelha/verde, com Buy/Sell) e volume com média azul.
    (fundos mais altos); fechamento abaixo invalida.
 5. Semanal com a SMA curta cruzando a 21 = viés de longo prazo (contexto para o Large Spread a favor/contra o D).
 
+## Dicas do Daniel (05/12, 07:29–08:14) — 10 prints: o short de +725% e a saída no suporte
+- **Trade:** BTC short 150x (BingX), entrada **44.719,6**, saída **42.558,1** às 07:33 = −4,8% no preço ×150 =
+  **+725%** (às 07:29 estava +331%). A entrada é a linha "Venda" do gráfico de 30m, no repique até a SMA amarela,
+  com a SuperTrend vermelha acima (46.650). Com 150x a liquidação fica ~0,6% acima da entrada: o stop dele tem que
+  ser bem curto (perto do topo do repique).
+- **Saída antes do suporte:** "Já saiu? — Sim, pra que vou ficar se estou com esse lucro. **Aqui tem meta.**"
+  "**Nunca fica em operação assim: o preço desce forte e pode voltar forte. Bateu ali eu saio. É um suporte.**"
+  (O suporte é o fundo de 41.695,8.) Minutos depois o BTC voltou a 44,7k — a saída estava certa.
+- **"Olha o volume" (07:38):** vela verde de volume enorme no pavio de baixo do 30m = compradores entrando.
+- **ZEC (08:10) "Olha o indicador de long aí":** de novo uma barra de volume verde gigante no fundo do 30m/4h.
+  Volume de clímax comprador no fundo = sinal para sair do short / pensar em compra.
+- **Leitura da ZEC (08:12–08:14):** no D, Fibo de 1.702,09 (1) até ~651 (0): 0,236 = 904 • 0,382 = 1.057 •
+  0,5 = 1.180 • 0,618 = 1.303 • 0,786 = 1.479. Ele projeta um repique até a região de 0,5–0,618 (1.180–1.303);
+  no semanal, depois disso, uma queda forte (para a região de 200–300) e só então a alta acima de 2.000.
+- **"Modo Grécia":** o modo dele no dia a dia, na direção da pressão do momento. "No modo Grécia [a leitura de longo
+  prazo] não quer dizer nada, tanto faz. Não estou nem aí pra onde ela vai. **Não foco mais no longo prazo.**"
+- **Estilo de vida (o mesmo objetivo dos robôs):** "Não quero ficar na tela. **É calcular o SL e o TP e ter
+  liberdade.** Vou chegar no nível do Bruno. Não quero ser trader. Alguns dias, 6 horas de tela tudo bem; direto não."
+- Áudios de 1:45 e 0:17 (07:29–07:30) não puderam ser ouvidos: se o usuário transcrever, entram aqui.
+
+**Para o estudo do setup (a decidir):** (1) alvo/saída no suporte mais próximo (fundo anterior), não deixar correr;
+(2) barra de volume gigante a favor do lado contrário no fundo/topo = sair (o "indicador de long/short");
+(3) meta diária; (4) alavancagem alta só com stop muito curto no topo do repique.
+
 ## Visão do usuário (05/12) — um único setup, cada robô num tempo gráfico
 - O Daniel usa os indicadores do Bruno: **SuperTrend**, as **SMAs** e, como comandante maior, o **volume**, sempre
   lidos em vários tempos gráficos para operar no tempo escolhido.
