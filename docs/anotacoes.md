@@ -401,6 +401,22 @@ SuperTrend em degraus (vermelha/verde, com Buy/Sell) e volume com média azul.
 (2) barra de volume gigante a favor do lado contrário no fundo/topo = sair (o "indicador de long/short");
 (3) meta diária; (4) alavancagem alta só com stop muito curto no topo do repique.
 
+## Aviso de volume de clímax contra (05/12) — nos 4 robôs, só aviso
+- Pedido do usuário (a partir das dicas do Daniel): encaixar o "volume de clímax do lado contrário" nos robôs, como
+  aviso de saída, inclusive no Sniper e no Ásia (no Sniper só mensagem: placar e 70/70 não mudam).
+- Regra: operação executada e no lucro; vela com volume ≥ 2,5× a média de 20 que faz o fundo (vendido) / topo
+  (comprado) das últimas 20 velas e fecha na metade do lado contrário. Um aviso por operação. 2h no Sniper, ST Large
+  Spread e Radar BTC; 1h no Ásia. Relatório semanal: "saindo no aviso" × "gestão do robô".
+- Estudo OKX, 20 maiores contratos, ~25–50 dias, 8 velas depois (em queda; altas espelhadas):
+  | tempo | fundo novo com clímax 2,5× | sem clímax | repique médio (ATR) com × sem |
+  |---|---|---|---|
+  | 30m | 51% (n=455) | 77% | 1,81 × 1,66 |
+  | 1h | 43% (n=286) | 78% | 2,18 × 1,68 |
+  | 2h | 39% (n=143) | 79% | 1,92 × 1,70 |
+  | 4h | 54% (n=61) | 78% | 1,59 × 1,72 |
+  1h e 2h são os melhores; 4h não serve. Mesmo com o clímax, ~4 em 10 ainda fazem fundo novo: é sinal para
+  realizar/proteger, não para virar a mão. (Com só BTC e SOL o 2h tinha dado 9% — amostra pequena, exagerava.)
+
 ## Visão do usuário (05/12) — um único setup, cada robô num tempo gráfico
 - O Daniel usa os indicadores do Bruno: **SuperTrend**, as **SMAs** e, como comandante maior, o **volume**, sempre
   lidos em vários tempos gráficos para operar no tempo escolhido.
