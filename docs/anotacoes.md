@@ -449,6 +449,16 @@ SuperTrend em degraus (vermelha/verde, com Buy/Sell) e volume com média azul.
 - Pré-aviso ("rompeu com volume forte, esperando o pullback"): **descartado pelo usuário (05/12)** — viria muita
   mensagem. Fica como está: os robôs só avisam depois do pullback, com a ordem pronta.
 
+## FVG (Fair Value Gap) — por que o preço costuma voltar (06/12)
+- 3 velas: a do meio é uma vela de força; na alta, o FVG é o buraco entre a máxima da 1ª e a mínima da 3ª (na queda,
+  entre a mínima da 1ª e a máxima da 3ª). Ali o preço passou rápido, quase só um lado negociou.
+- Por que volta: (1) quem fez o movimento fecha a posição depois — o vendido recompra para realizar/cobrir, o comprado
+  vende — e esse fluxo contrário puxa o preço de volta; (2) os grandes não conseguem montar tudo na explosão e deixam
+  ordens limitadas na região do buraco; (3) com poucos negócios naqueles preços, o mercado volta para "achar" liquidez.
+- Não é regra: em tendência forte o buraco fica aberto; muitas vezes só preenche até o meio (50% do FVG).
+- Ligação com o nosso setup: o pullback na Fibo 0,5/0,618 depois do rompimento com volume costuma cair na região do
+  FVG da vela de rompimento.
+
 ## Meta combinada
 Semana positiva em R, escolhendo as ordens por critério (não no olho). Objetivo do usuário: ao menos duas operações
 de sucesso por dia — caminho: descobrir pelos relatórios quais robôs/tipos/notas acertam mais o TP1.
